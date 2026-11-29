@@ -1,0 +1,1119 @@
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TheraPlay v1.2 - Fisio Interativo</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#16A34A',
+                        primaryDark: '#15803D',
+                        bgSoft: '#F0FDF4'
+                    },
+                    fontFamily: {
+                        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        body: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- MediaPipe Pose -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F0FDF4;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-heading {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col text-slate-800">
+
+    <!-- ==============================================
+         HEADER FIXO
+         ============================================== -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center space-x-3">
+            <div class="bg-primary text-white p-2.5 rounded-xl shadow-md">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-heading font-bold text-lg text-slate-900 tracking-tight leading-none">TheraPlay</h1>
+                <span class="text-xs font-semibold text-primary uppercase tracking-wider">v1.2 • Modo Turbo Clínico</span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <button id="btnHistory" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center space-x-1.5 transition-colors">
+                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <span>Histórico Clínico</span>
+            </button>
+            <button id="btnFullscreen" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                <svg id="iconFsOn" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==============================================
+         CONTAINER PRINCIPAL (LAYOUT FLEX)
+         ============================================== -->
+    <main class="flex-1 flex overflow-hidden">
+
+        <!-- LADO ESQUERDO: PAINEL DO TERAPEUTA (35% na horizontal) -->
+        <section id="panelTherapist" class="w-[360px] shrink-0 bg-white border-r border-slate-200 p-5 flex flex-col justify-between overflow-y-auto z-10 shadow-sm">
+            
+            <div class="space-y-5">
+                <!-- Título do Painel -->
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h2 class="font-heading font-bold text-slate-900 text-base flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+                        <span>Painel do Terapeuta</span>
+                    </h2>
+                    <span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2.0.0.9 rounded">Configuração</span>
+                </div>
+
+                <!-- 1. Identificação da Sessão -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">1. Identificação do Paciente</label>
+                    <div class="space-y-2">
+                        <input id="inputPatient" type="text" placeholder="Nome ou Iniciais..." class="w-full px-3.5 py-2.5 text-sm border-2 border-slate-200 rounded-xl focus:border-primary focus:outline-none transition-colors">
+                        <select id="selectUnit" class="w-full px-3.5 py-2.5 text-sm border-2 border-slate-200 rounded-xl focus:border-primary focus:outline-none bg-white font-medium text-slate-700 transition-colors">
+                            <option value="Clínica Neves">Clinica Neves</option>
+                            <option value="EMEAP">EMEAP</option>
+                            <option value="Particular">Particular</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. Parâmetros da Sessão -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">2. Parâmetros da Sessão</label>
+                    
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                            <span>Duração</span>
+                            <span id="txtDuration" class="text-primary font-bold">1 Minuto</span>
+                        </div>
+                        <input id="rangeDuration" type="range" min="1" max="3" step="1" value="1" class="w-full accent-primary">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-500 font-medium mb-1">Região Motora</label>
+                            <select id="selectRegion" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
+                                <option value="all">Corpo Todo</option>
+                                <option value="upper">Membros Superiores</option>
+                                <option value="lower">Membros Inferiores</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 font-medium mb-1">Dificuldade</label>
+                            <select id="selectDifficulty" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
+                                <option value="easy">Lento (Iniciante)</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="hard">Rápido (Avançado)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Foco Lateralidade -->
+                    <div class="pt-1">
+                        <label class="block text-[11px] text-slate-500 font-medium mb-1.5">Foco de Lateralidade</label>
+                        <select id="selectFocus" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
+                            <option value="balanced" selected>Simétrico (Ambos Lados)</option>
+                            <option value="right">Estímulo Lado Direito</option>
+                            <option value="left">Estímulo Lado Esquerdo</option>
+                            <option value="crossing">Cruzamento de Linha Média</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3. Visualização do Esqueleto (Debug/Terapeutico) -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-slate-700">Visualizar Esqueleto</span>
+                        <input id="toggleSkeleton" type="checkbox" checked class="w-4 h-4 text-primary rounded focus:ring-primary">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Botão Iniciar -->
+            <div class="pt-4 mt-4 border-t border-slate-200">
+                <button id="btnStart" class="w-full py-4 bg-primary hover:bg-primaryDark active:scale-[0.99] text-white font-heading font-bold text-base rounded-2xl shadow-lg shadow-primary/20 transition-all flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>INICIAR SESSÃO</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- LADO DIREITO: PALCO DO JOGO (65% na horizontal) -->
+        <section class="flex-1 relative bg-slate-900 flex items-center justify-center overflow-hidden">
+            
+            <!-- Video & Canvas Wrapper -->
+            <div id="gameContainer" class="relative w-full h-full flex items-center justify-center bg-black">
+                <video id="webcam" class="hidden" playsinline></video>
+                <canvas id="gameCanvas" class="w-full h-full object-cover"></canvas>
+            </div>
+
+            <!-- HUD Flutuante DURANTE o Jogo -->
+            <div id="hudActive" class="absolute top-4 left-4 right-4 hidden items-center justify-between pointer-events-none">
+                <!-- Placar e Tempo -->
+                <div class="bg-black/60 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/10 flex items-center space-x-6 text-white shadow-xl">
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold tracking-wider text-slate-300 block">Pontuação</span>
+                        <span id="score" class="font-heading font-bold text-2xl">000</span>
+                    </div>
+                    <div class="h-8 w-px bg-white/20"></div>
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold tracking-wider text-slate-300 block">Tempo</span>
+                        <span id="time" class="font-heading font-bold text-2xl text-amber-400">01:00</span>
+                    </div>
+                </div>
+
+                <!-- Indicador FPS em Tempo Real -->
+                <div id="fpsBox" class="bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 flex items-center space-x-2 text-white">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-xs font-semibold font-mono"><span id="fpsValue">30</span> FPS</span>
+                </div>
+            </div>
+
+            <!-- Efeito Feedback Visual Instantâneo -->
+            <div id="feedbackPulse" class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0 transition-opacity duration-150">
+                <div class="w-32 h-32 rounded-full border-4 border-emerald-400 animate-ping"></div>
+            </div>
+
+            <!-- Tela de Calibração / Aguardando -->
+            <div id="screenIdle" class="absolute inset-0 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+                <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl">
+                    <div class="w-16 h-16 bg-primary/20 text-primary rounded-2xl flex items-center justify-center mx-auto">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <h2 class="font-heading font-bold text-2xl text-white">Pronto para iniciar?</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Ajuste o paciente dentro do enquadramento, configure a sessão no painel ao lado e toque em <strong>INICIAR SESSÃO</strong> para começar a capturar os movimentos.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tela de Relatório Final -->
+            <div id="screenReport" class="absolute inset-0 bg-slate-900/95 backdrop-blur-lg hidden items-center justify-center p-6 z-30 overflow-y-auto">
+                <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl border border-slate-100 space-y-6 max-h-[90vh] overflow-y-auto">
+                    
+                    <!-- Header do Relatório -->
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div>
+                            <span class="text-xs font-bold text-primary uppercase tracking-wider">Avaliação Concluída</span>
+                            <h2 class="font-heading font-bold text-2xl text-slate-900">Relatório Biomecânico</h2>
+                        </div>
+                        <span id="reportDate" class="text-xs font-semibold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-lg"></span>
+                    </div>
+
+                    <!-- Identificação -->
+                    <div class="bg-slate-50 p-4 rounded-xl flex items-center justify-between text-sm">
+                        <div>
+                            <span class="text-slate-500 block text-xs">Paciente</span>
+                            <strong id="reportPatientName" class="font-bold text-slate-900"></strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-xs">Unidade</span>
+                            <strong id="reportUnit" class="font-bold text-slate-900"></strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-xs">Duração</span>
+                            <strong id="reportDuration" class="font-bold text-slate-900"></strong>
+                        </div>
+                    </div>
+
+                    <!-- Métricas Principais (Cards) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <span class="text-[11px] text-slate-500 font-semibold block">Aproveitamento</span>
+                            <span id="repAccuracy" class="font-heading font-bold text-xl text-primary block">0%</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Geral)</span>
+                            <span id="repReactionAll" class="font-heading font-bold text-xl text-slate-900 block">0 ms</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Dir)</span>
+                            <span id="repReactionRight" class="font-heading font-bold text-xl text-amber-500 block">0 ms</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Esq)</span>
+                            <span id="repReactionLeft" class="font-heading font-bold text-xl text-blue-500 block">0 ms</span>
+                        </div>
+                    </div>
+
+                    <!-- Métricas Secundárias -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Simetria e Lateralidade</h4>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Alvos Tocados Lado Direito:</span>
+                                    <strong id="repHitsRight">0%</strong>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Alvos Tocados Lado Esquerdo:</span>
+                                    <strong id="repHitsLeft">0%</strong>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Cruzamentos de Linha Média:</span>
+                                    <strong id="repCrossing" class="text-primary font-bold">0</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Distribuição Espacial</h4>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Zona Alta (Alcance):</span>
+                                    <strong id="repZoneHigh">0%</strong>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Zona Média (Tronco):</span>
+                                    <strong id="repZoneMid">0%</strong>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Zona Baixa (Agachamento):</span>
+                                    <strong id="repZoneLow">0%</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Texto para Prontuário -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Parágrafo para Prontuário Clínico</label>
+                        <textarea id="repMedicalText" readonly rows="4" class="w-full text-xs font-mono bg-slate-900 text-slate-200 p-4 rounded-xl border border-slate-800 resize-none select-all focus:outline-none"></textarea>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
+                        <button id="btnCloseReport" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors">
+                            Fechar
+                        </button>
+                        <button id="btnCopyReport" class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primaryDark text-white font-heading font-bold text-sm shadow-md shadow-primary/20 transition-all flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                            </svg>
+                            <span>Copiar Prontuário</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Modal de Histórico Local -->
+            <div id="modalHistory" class="absolute inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center p-6 z-40">
+                <div class="bg-white rounded-3xl max-w-3xl w-full p-8 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh]">
+                    
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-200 shrink-0">
+                        <h3 class="font-heading font-bold text-xl text-slate-900">Histórico de Sessões</h3>
+                        <button id="btnCloseHistory" class="text-slate-400 hover:text-slate-600 p-1">
+                            <svg class="w-6 h-6" fill="fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="historyList" class="flex-1 overflow-y-auto py-4 space-y-3 pr-2">
+                        <!-- Itens adicionados dinamicamente -->
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-200 shrink-0 flex justify-between">
+                        <button id="btnClearHistory" class="px-4 py-2 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors">
+                            Limpar Histórico
+                        </button>
+                        <button id="btnCloseHistoryBottom" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs transition-colors">
+                            Fechar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ==============================================
+         LÓGICA JAVASCRIPT
+         ============================================== -->
+    <script>
+        /*******************************************************
+         * 1. VARIÁVEIS GLOBAIS E ESTADO DO JOGO (MODO TURBO)
+         *******************************************************/
+        const videoElement = document.getElementById('webcam');
+        const canvasElement = document.getElementById('gameCanvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        
+        let poseInstance = null;
+        let isRunning = false;
+        let wakeLock = null;
+
+        // Configurações da Sessão
+        let sessionConfig = {
+            patientName: '',
+            unit: 'Clínica Neves',
+            durationMs: 60000, // Padrão 1 Min
+            region: 'all',
+            difficulty: 'normal',
+            focus: 'balanced',
+            showSkeleton: true
+        };
+
+        // Estado do Jogo Ativo
+        let gameState = {
+            startTime: 0,
+            remainingTime: 0,
+            targetsHit: 0,
+            targetsSpawned: 0,
+            activeTargets: [],
+            fps: 30,
+            lastFrameTime: performance.now(),
+            
+            // Métricas Clínicas Acumuladas
+            reactions: [], // [{side, timeMs}]
+            sideHits: { right: 0, left: 0 },
+            crossingCount: 0,
+            zones: { high: 0, mid: 0, low: 0 }
+        };
+
+        /*******************************************************
+         * 2. INICIALIZAÇÃO E EVENTOS DA UI
+         *******************************************************/
+        window.addEventListener('DOMContentLoaded', () => {
+            initInputs();
+            setupWakeLock();
+            setupEventListeners();
+        });
+
+        function initInputs() {
+            // Sincronizar texto de duração
+            const rangeDuration = document.getElementById('rangeDuration');
+            const txtDuration = document.getElementById('txtDuration');
+            rangeDuration.addEventListener('input', (e) => {
+                const mins = e.target.value;
+                txtDuration.textContent = mins === '1' ? '1 Minuto' : `${mins} Minutos`;
+                sessionConfig.durationMs = mins * 60 * 1000;
+            });
+
+            // Toggle Esqueleto
+            const toggleSkeleton = document.getElementById('toggleSkeleton');
+            toggleSkeleton.addEventListener('change', (e) => {
+                sessionConfig.showSkeleton = e.target.checked;
+            });
+        }
+
+        async function setupWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', () => {
+                        console.log('Wake Lock liberado');
+                    });
+                }
+            } catch (err) {
+                console.error(`Falha ao ativar Wake Lock: ${err.message}`);
+            }
+        }
+
+        function setupEventListeners() {
+            // Botão Iniciar
+            document.getElementById('btnStart').addEventListener('click', startSession);
+
+            // Menu Superior
+            document.getElementById('btnHistory').addEventListener('click', showHistoryModal);
+            document.getElementById('btnCloseHistory').addEventListener('click', hideHistoryModal);
+            document.getElementById('btnCloseHistoryBottom').addEventListener('click', hideHistoryModal);
+            document.getElementById('btnClearHistory').addEventListener('click', clearHistory);
+            
+            document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+
+            // Relatório
+            document.getElementById('btnCloseReport').addEventListener('click', hideReport);
+            document.getElementById('btnCopyReport').addEventListener('click', copyReport);
+
+            // Ajuste automático do canvas ao redimensionar
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            canvasElement.width = container.clientWidth;
+            canvasElement.height = container.clientHeight;
+        }
+
+        function toggleFullscreen() {
+            const iconFsOn = document.getElementById('iconFsOn');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => console.error(e));
+            } else {
+                document.exitFullscreen().catch(e => console.error(e));
+            }
+        }
+
+        /*******************************************************
+         * 3. CONFIGURAÇÃO DO MEDIAPIPE (MODO TURBO: 640x480 + LITE)
+         *******************************************************/
+        function setupMediaPipe() {
+            if (poseInstance) return;
+
+            poseInstance = new Pose({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                }
+            });
+
+            poseInstance.setOptions({
+                modelComplexity: 0, // 0 = Lite (Máxima performance/FPS no Tablet)
+                smoothLandings: true,
+                enableSegmentation: false,
+                smoothSegmentation: false,
+                refineLandings: false,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.35 // Baixo para não perder em movimentos rápidos
+            });
+
+            poseInstance.onResults(onPoseResults);
+        }
+
+        async function startSession() {
+            setupMediaPipe();
+
+            // Puxar dados da tela
+            sessionConfig.patientName = document.getElementById('inputPatient').value.trim() || 'Paciente Anônimo';
+            sessionConfig.unit = document.getElementById('selectUnit').value;
+            sessionConfig.region = document.getElementById('selectRegion').value;
+            sessionConfig.difficulty = document.getElementById('selectDifficulty').value;
+            sessionConfig.focus = document.getElementById('selectFocus').value;
+
+            // Resetar Estado
+            gameState.targetsHit = 0;
+            gameState.targetsSpawned = 0;
+            gameState.activeTargets = [];
+            gameState.reactions = [];
+            gameState.sideHits = { right: 0, left: 0 };
+            gameState.crossingCount = 0;
+            gameState.zones = { high: 0, mid: 0, low: 0 };
+            gameState.startTime = performance.now();
+            gameState.remainingTime = sessionConfig.durationMs;
+
+            // Transição UI
+            document.getElementById('screenIdle').classList.add('hidden');
+            document.getElementById('hudActive').classList.remove('hidden');
+            document.getElementById('score').textContent = '000';
+            updateTimerDisplay();
+
+            // Iniciar Câmera
+            const camera = new Camera(videoElement, {
+                onFrame: async () => {
+                    if (isRunning) {
+                        // Calcula FPS
+                        const now = performance.now();
+                        const dt = now - gameState.lastFrameTime;
+                        gameState.lastFrameTime = now;
+                        if (dt > 0) gameState.fps = Math.round(1000 / dt);
+                        document.getElementById('fpsValue').textContent = gameState.fps;
+
+                        await poseInstance.send({ image: videoElement });
+                    }
+                },
+                width: 640,  // Modo Turbo: Resolução Ideal Interna (Leve)
+                height: 480
+            });
+
+            await camera.start();
+            isRunning = true;
+
+            // Iniciar Loop do Jogo (Spawning & Game Over)
+            gameLoop();
+        }
+
+        function endSession() {
+            isRunning = false;
+            document.getElementById('hudActive').classList.add('hidden');
+            document.getElementById('screenIdle').classList.remove('hidden');
+            document.getElementById('screenIdle').innerHTML = `
+                <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl text-center">
+                    <h2 class="font-heading font-bold text-2xl text-white">Sessão Finalizada</h2>
+                    <p class="text-sm text-slate-300">Processando dados biomecânicos e gerando relatório...</p>
+                </div>
+            `;
+
+            setTimeout(() => {
+                showReport();
+                // Restaurar tela idle
+                document.getElementById('screenIdle').innerHTML = `
+                    <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl">
+                        <div class="w-16 h-16 bg-primary/20 text-primary rounded-2xl flex items-center justify-center mx-auto">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 002 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <h2 class="font-heading font-bold text-2xl text-white">Pronto para iniciar?</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Ajuste o paciente dentro do enquadramento, configure a sessão no painel ao lado e toque em <strong>INICIAR SESSÃO</strong> para começar a capturar os movimentos.
+                        </p>
+                    </div>
+                `;
+            }, 500);
+        }
+
+        /*******************************************************
+         * 4. LÓGICA DE JOGO E COLISÃO (MULTI-PONTOS)
+         *******************************************************/
+        function gameLoop() {
+            if (!isRunning) return;
+
+            // Timer
+            const elapsed = performance.now() - gameState.startTime;
+            gameState.remainingTime = Math.max(0, sessionConfig.durationMs - elapsed);
+            updateTimerDisplay();
+
+            if (gameState.remainingTime <= 0) {
+                endSession();
+                return;
+            }
+
+            // Dificuldade define spawn rate e vida do alvo
+            const spawnRate = sessionConfig.difficulty === 'hard' ? 700 : sessionConfig.difficulty === 'normal' ? 1000 : 1300;
+            const targetLife = sessionConfig.difficulty === 'hard' ? 1800 : sessionConfig.difficulty === 'normal' ? 2400 : 3200;
+
+            // Spawn de Alvos
+            if (gameState.activeTargets.length < 3 && Math.random() < 0.05) {
+                spawnTarget(targetLife);
+            }
+
+            // Remover alvos expirados
+            const now = performance.now();
+            gameState.activeTargets = gameState.activeTargets.filter(t => {
+                if (now - t.createdAt > t.lifeTime) {
+                    return false;
+                }
+                return true;
+            });
+
+            // Desenhar cena
+            drawGameScene();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateTimerDisplay() {
+            const totalSec = Math.floor(gameState.remainingTime / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            document.getElementById('time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function spawnTarget(lifeTime) {
+            // Calcular bounds com base no foco de lateralidade
+            let minX = 0.15;
+            let maxX = 0.85;
+
+            if (sessionConfig.focus === 'right') maxX = 0.5;
+            if (sessionConfig.focus === 'left') minX = 0.5;
+
+            // Calcular Y baseado na região motora
+            let minY = 0.2;
+            let maxY = 0.8;
+            if (sessionConfig.region === 'upper') maxY = 0.5;
+            if (sessionConfig.region === 'lower') minY = 0.4;
+
+            const target = {
+                id: Math.random().toString(36).substr(2, 9),
+                x: minX + Math.random() * (maxX - minX),
+                y: minY + Math.random() * (maxY - minY),
+                radius: sessionConfig.difficulty === 'hard' ? 45 : sessionConfig.difficulty === 'normal' ? 55 : 65,
+                createdAt: performance.now(),
+                lifeTime: lifeTime,
+                hit: false
+            };
+
+            gameState.activeTargets.push(target);
+            gameState.targetsSpawned++;
+        }
+
+        function onPoseResults(results) {
+            clearCanvas();
+
+            // 1. Desenhar vídeo espelhado (Canvas é flipped no desenho)
+            saveContextState();
+            flipCanvasHorizontal();
+            drawImageOnCanvas();
+            restoreContextState();
+
+            // 2. Processar Landmarks (Esqueleto e Colisão)
+            if (results.poseLandmarks) {
+                const landmarks = results.poseLandmarks;
+
+                // Desenhar Esqueleto (se ativo)
+                if (sessionConfig.showSkeleton) {
+                    drawSkeleton(landmarks);
+                }
+
+                // Checar Colisão com Alvos Ativos
+                checkTargetCollisions(landmarks);
+            }
+
+            // 3. Desenhar Alvos Virtuais (Espelhados para alinhar visualmente na tela do terapeuta)
+            drawTargets();
+        }
+
+        function clearCanvas() {
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        }
+
+        function saveContextState() {
+            canvasCtx.save();
+        }
+
+        function restoreContextState() {
+            canvasCtx.restore();
+        }
+
+        function flipCanvasHorizontal() {
+            canvasCtx.translate(canvasElement.width, 0);
+            canvasCtx.scale(-1, 1);
+        }
+
+        function drawImageOnCanvas() {
+            canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+        }
+
+        /*******************************************************
+         * 5. DESENHO BIOMECÂNICO E COLISÃO MULTI-PONTOS
+         *******************************************************/
+        function checkTargetCollisions(landmarks) {
+            // Mapeamento Multi-Pontos (Mãos e Pés Ampliados)
+            // 15,17,19,21 = Mão Dir | 16,18,20,22 = Mão Esq
+            // 27,29,31 = Pé Dir | 28,30,32 = Pé Esq
+            const handRightPoints = [15, 17, 19, 21];
+            const handLeftPoints = [16, 18, 20, 22];
+            const footRightPoints = [27, 29, 31];
+            const footLeftPoints = [28, 30, 32];
+
+            gameState.activeTargets.forEach(target => {
+                if (target.hit) return;
+
+                // Converter coordenadas normalizadas (0 a 1) para pixels do canvas
+                const targetPx = {
+                    x: target.x * canvasElement.width,
+                    y: target.y * canvasElement.height
+                };
+
+                let hitDetected = false;
+                let hitSide = 'neutral';
+                let hitPointObj = null;
+
+                // Verificar Colisão Mãos (Sempre ativa)
+                if (checkMultiPointListCollision(handRightPoints, landmarks, targetPx, target.radius + 20)) {
+                    hitDetected = true;
+                    hitSide = 'right';
+                } else if (checkMultiPointListCollision(handLeftPoints, landmarks, targetPx, target.radius + 20)) {
+                    hitDetected = true;
+                    hitSide = 'left';
+                }
+                // Verificar Colisão Pés (Se região = lower ou all)
+                else if (sessionConfig.region !== 'upper') {
+                    if (checkMultiPointListCollision(footRightPoints, landmarks, targetPx, target.radius + 30)) {
+                        hitDetected = true;
+                        hitSide = 'right';
+                    } else if (checkMultiPointListCollision(footLeftPoints, landmarks, targetPx, target.radius + 30)) {
+                        hitDetected = true;
+                        hitSide = 'left';
+                    }
+                }
+
+                if (hitDetected) {
+                    processHit(target, hitSide);
+                }
+            });
+        }
+
+        function checkMultiPointListCollision(pointIndices, landmarks, targetPx, hitRadius) {
+            for (let idx of pointIndices) {
+                const lm = landmarks[idx];
+                if (lm && lm.visibility > 0.3) {
+                    // Converter landmark espelhado (1 - x)
+                    const lmPx = {
+                        x: (1 - lm.x) * canvasElement.width,
+                        y: lm.y * canvasElement.height
+                    };
+                    const dist = Math.hypot(lmPx.x - targetPx.x, lmPx.y - targetPx.y);
+                    if (dist < hitRadius) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function processHit(target, side) {
+            target.hit = true;
+            gameState.targetsHit++;
+            
+            // Atualizar UI Placar
+            document.getElementById('score').textContent = String(gameState.targetsHit).padStart(3, '0');
+
+            // Feedback Visual
+            triggerFeedbackPulse();
+
+            // Calcular Tempo de Reação (Agora - Criado)
+            const reactionTime = Math.round(performance.now() - target.createdAt);
+            gameState.reactions.push({ side: side, timeMs: reactionTime });
+
+            // Registrar lado do impacto
+            if (side === 'right') gameState.sideHits.right++;
+            if (side === 'left') gameState.sideHits.left++;
+
+            // Detectar Cruzamento de Linha Média
+            // Se alvo está na esquerda (x < 0.45) e foi tocado pela direita, OU vice-versa
+            if ((target.x < 0.45 && side === 'right') || (target.x > 0.55 && side === 'left')) {
+                gameState.crossingCount++;
+            }
+
+            // Registrar Zona Espacial
+            if (target.y < 0.35) {
+                gameState.zones.high++;
+            } else if (target.y > 0.65) {
+                gameState.zones.low++;
+            } else {
+                gameState.zones.mid++;
+            }
+        }
+
+        function triggerFeedbackPulse() {
+            const fb = document.getElementById('feedbackPulse');
+            fb.classList.remove('opacity-0');
+            fb.classList.add('opacity-100');
+            setTimeout(() => {
+                fb.classList.remove('opacity-100');
+                fb.classList.add('opacity-0');
+            }, 100);
+        }
+
+        function drawTargets() {
+            gameState.activeTargets.forEach(target => {
+                saveContextState();
+
+                const px = target.x * canvasElement.width;
+                const py = target.y * canvasElement.height;
+
+                // Outer Glow / Ring
+                const gradient = canvasCtx.createRadialGradient(px, py, target.radius * 0.2, px, py, target.radius);
+                gradient.addColorStop(0, 'rgba(22, 163, 74, 1)');
+                gradient.addColorStop(1, 'rgba(22, 163, 74, 0)');
+
+                canvasCtx.beginPath();
+                canvasCtx.arc(px, py, target.radius, 0, Math.PI * 2);
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fill();
+
+                // Inner Core
+                canvasCtx.beginPath();
+                canvasCtx.arc(px, py, target.radius * 0.4, 0, Math.PI * 2);
+                canvasCtx.fillStyle = '#FFFFFF';
+                canvasCtx.fill();
+
+                restoreContextState();
+            });
+        }
+
+        function drawSkeleton(landmarks) {
+            saveContextState();
+
+            // Desenhar Conexões (Bones)
+            const connections = [
+                [11, 12], // Ombros
+                [11, 13], [13, 15], // Braço Dir
+                [12, 14], [14, 16], // Braço Esq
+                [11, 23], [12, 24], // Tronco
+                [23, 24], // Quadril
+                [23, 25], [25, 27], // Perna Dir
+                [24, 26], [26, 28]  // Perna Esq
+            ];
+
+            canvasCtx.strokeStyle = 'rgba(74, 222, 128, 0.6)';
+            canvasCtx.lineWidth = 4;
+
+            connections.forEach(conn => {
+                const lm1 = landmarks[conn[0]];
+                const lm2 = landmarks[conn[1]];
+                if (lm1 && lm2 && lm1.visibility > 0.3 && lm2.visibility > 0.3) {
+                    canvasCtx.beginPath();
+                    canvasCtx.moveTo((1 - lm1.x) * canvasElement.width, lm1.y * canvasElement.height);
+                    canvasCtx.lineTo((1 - lm2.x) * canvasElement.width, lm2.y * canvasElement.height);
+                    canvasCtx.stroke();
+                }
+            });
+
+            // Desenhar Pontos (Landmarks)
+            landmarks.forEach((lm) => {
+                if (lm.visibility > 0.3) {
+                    canvasCtx.beginPath();
+                    canvasCtx.arc((1 - lm.x) * canvasElement.width, lm.y * canvasElement.height, 6, 0, Math.PI * 2);
+                    canvasCtx.fillStyle = '#FFFFFF';
+                    canvasCtx.fill();
+                    canvasCtx.strokeStyle = '#15803D';
+                    canvasCtx.lineWidth = 2;
+                    canvasCtx.stroke();
+                }
+            });
+
+            restoreContextState();
+        }
+
+        /*******************************************************
+         * 6. RELATÓRIO CLÍNICO E PRONTUÁRIO
+         *******************************************************/
+        function showReport() {
+            const totalTargetCount = gameState.targetsSpawned || 1;
+            const accuracy = Math.round((gameState.targetsHit / totalTargetCount) * 100);
+
+            // Calcular tempos médios
+            const avgReactionAll = calculateAverage(gameState.reactions.map(r => r.timeMs));
+            
+            const rightReactions = gameState.reactions.filter(r => r.side === 'right').map(r => r.timeMs);
+            const leftReactions = gameState.reactions.filter(r => r.side === 'left').map(r => r.timeMs);
+            
+            const avgReactionRight = calculateAverage(rightReactions);
+            const avgReactionLeft = calculateAverage(leftReactions);
+
+            // Simetria
+            const totalHits = (gameState.sideHits.right + gameState.sideHits.left) || 1;
+            const hitsRightPct = Math.round((gameState.sideHits.right / totalHits) * 100);
+            const hitsLeftPct = Math.round((gameState.sideHits.left / totalHits) * 100);
+
+            // Zonas
+            const totalZones = (gameState.zones.high + gameState.zones.mid + gameState.zones.low) || 1;
+            const zoneHighPct = Math.round((gameState.zones.high / totalZones) * 100);
+            const zoneMidPct = Math.round((gameState.zones.mid / totalZones) * 100);
+            const zoneLowPct = Math.round((gameState.zones.low / totalZones) * 100);
+
+            // Preencher UI
+            const now = new Date();
+            document.getElementById('reportDate').textContent = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()} às ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+            
+            document.getElementById('reportPatientName').textContent = sessionConfig.patientName;
+            document.getElementById('reportUnit').textContent = sessionConfig.unit;
+            document.getElementById('reportDuration').textContent = `${Math.round(sessionConfig.durationMs / 60000)} min`;
+
+            document.getElementById('repAccuracy').textContent = `${accuracy}%`;
+            document.getElementById('repReactionAll').textContent = `${avgReactionAll} ms`;
+            document.getElementById('repReactionRight').textContent = `${avgReactionRight} ms`;
+            document.getElementById('repReactionLeft').textContent = `${avgReactionLeft} ms`;
+
+            document.getElementById('repHitsRight').textContent = `${hitsRightPct}%`;
+            document.getElementById('repHitsLeft').textContent = `${hitsLeftPct}%`;
+            document.getElementById('repCrossing').textContent = gameState.crossingCount;
+
+            document.getElementById('repZoneHigh').textContent = `${zoneHighPct}%`;
+            document.getElementById('repZoneMid').textContent = `${zoneMidPct}%`;
+            document.getElementById('repZoneLow').textContent = `${zoneLowPct}%`;
+
+            // Gerar Texto de Prontuário Clínico
+            const reportData = {
+                date: now.toLocaleDateString(),
+                patient: sessionConfig.patientName,
+                unit: sessionConfig.unit,
+                accuracy,
+                avgReactionAll,
+                avgReactionRight,
+                avgReactionLeft,
+                hitsRightPct,
+                hitsLeftPct,
+                crossingCount: gameState.crossingCount,
+                zoneHighPct,
+                zoneMidPct,
+                zoneLowPct
+            };
+
+            const medicalText = generateMedicalText(reportData);
+            document.getElementById('repMedicalText').value = medicalText;
+
+            // Salvar no Histórico Offline LocalStorage
+            saveSessionToHistory(reportData);
+
+            // Mostrar Tela de Relatório
+            document.getElementById('screenReport').classList.remove('hidden');
+        }
+
+        function calculateAverage(arr) {
+            if (!arr || arr.length === 0) return 0;
+            const sum = arr.reduce((a, b) => a + b, 0);
+            return Math.round(sum / arr.length);
+        }
+
+        function generateMedicalText(data) {
+            return `[RELATÓRIO CLÍNICO - TheraPlay]
+Data: ${data.date} | Paciente: ${data.patient} | Unidade: ${data.unit}
+Atividade: Treino de Coordenação Visomotora e Reação Interativa.
+
+Resultados Biomecânicos:
+- Aproveitamento Visomotor: ${data.accuracy}%
+- Tempo Médio de Reação Geral: ${data.avgReactionAll} ms (M. Superior Direito: ${data.avgReactionRight} ms / M. Superior Esquerdo: ${data.avgReactionLeft} ms)
+- Simetria Bilateral: ${data.hitsRightPct}% Hemicorpo Direito vs. ${data.hitsLeftPct}% Hemicorpo Esquerdo
+- Cruzamentos de Linha Média Realizados: ${data.crossingCount} repetições
+- Distribuição Espacial de Alcance: ${data.zoneHighPct}% Zona Alta (Elevação), ${data.zoneMidPct}% Zona Média, ${data.zoneLowPct}% Zona Baixa (Agachamento/Flexão)
+
+Observações Clínicas: O paciente demonstrou engajamento com interface interativa, respondendo prontamente aos estímulos visuais periféricos e exigência de controle postural.`;
+        }
+
+        function hideReport() {
+            document.getElementById('screenReport').classList.add('hidden');
+        }
+
+        function copyReport() {
+            const textarea = document.getElementById('repMedicalText');
+            textarea.select();
+            document.execCommand('copy');
+
+            // Feedback visual no botão
+            const btn = document.getElementById('btnCopyReport');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Copiado!</span>
+            `;
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+            }, 2000);
+        }
+
+        /*******************************************************
+         * 7. HISTÓRICO OFFLINE (LOCAL STORAGE)
+         *******************************************************/
+        function saveSessionToHistory(sessionData) {
+            try {
+                let history = JSON.parse(localStorage.getItem('theraplay_history') || '[]');
+                history.unshift(sessionData); // Adicionar no topo
+                // Limitar a 50 sessões
+                if (history.length > 50) history.pop();
+                localStorage.setItem('theraplay_history', JSON.stringify(history));
+            } catch (err) {
+                console.error('Falha ao salvar no localStorage:', err);
+            }
+        }
+
+        function showHistoryModal() {
+            renderHistoryList();
+            document.getElementById('modalHistory').classList.remove('hidden');
+        }
+
+        function hideHistoryModal() {
+            document.getElementById('modalHistory').classList.add('hidden');
+        }
+
+        function clearHistory() {
+            if (confirm('Tem certeza que deseja limpar todo o histórico local?')) {
+                localStorage.removeItem('theraplay_history');
+                renderHistoryList();
+            }
+        }
+
+        function renderHistoryList() {
+            const listContainer = document.getElementById('historyList');
+            const history = JSON.parse(localStorage.getItem('theraplay_history') || '[]');
+
+            if (history.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <svg class="w-12 h-12 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <p class="text-sm font-semibold">Nenhuma sessão salva ainda.</p>
+                        <p class="text-xs">As avaliações concluídas aparecerão aqui.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            history.forEach((session, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <div>
+                            <strong class="font-bold text-slate-900 text-sm">${session.patient}</strong>
+                            <span class="text-slate-500 ml-2">${session.unit}</span>
+                        </div>
+                        <span class="text-slate-400 font-medium">${session.date}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-white p-2.5 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-slate-400 block text-[10px]">Aproveitamento</span>
+                            <strong class="text-primary font-bold">${session.accuracy}%</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[10px]">Reação Média</span>
+                            <strong class="text-slate-900 font-bold">${session.avgReactionAll} ms</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[10px]">Simetria (D/E)</span>
+                            <strong class="text-slate-900 font-semibold">${session.hitsRightPct}% / ${session.hitsLeftPct}%</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[10px]">Cruz. Linha Média</span>
+                            <strong class="text-amber-600 font-bold">${session.crossingCount} rep</strong>
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
