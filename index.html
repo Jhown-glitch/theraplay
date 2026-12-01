@@ -8,15 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TheraPlay" />
-  <title>TheraPlay v1.3 — Fisioterapia Motora Interativa</title>
+  <title>TheraPlay v1.4 — Fisioterapia Motora Interativa</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google MediaPipe Pose (Versão estável fixada para carregamento rápido) -->
+  <!-- Google MediaPipe Pose -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 
-  <!-- Manifesto PWA Dinâmico (Permite instalar pelo Chrome em Tela Cheia sem arquivos extras) -->
+  <!-- Manifesto PWA Dinâmico -->
   <script>
     (function setupDynamicManifest() {
       const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -69,7 +69,6 @@
       background-color: #052e16;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
-    /* Barra de rolagem discreta no painel clínico */
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
     ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 9999px; }
@@ -77,12 +76,12 @@
 </head>
 <body class="text-slate-100 flex flex-col md:flex-row h-screen w-screen overflow-hidden">
 
-  <!-- Vídeo oculto usado como fonte bruta para o MediaPipe -->
+  <!-- Vídeo oculto da câmera -->
   <video id="cameraVideo" playsinline muted autoplay class="hidden"></video>
 
-  <!-- PAINEL LATERAL DO TERAPEUTA (Recolhe automaticamente ao iniciar a sessão) -->
+  <!-- PAINEL LATERAL DO TERAPEUTA -->
   <aside id="controlSidebar" class="w-full md:w-[370px] lg:w-[400px] h-full bg-slate-900/95 border-r border-emerald-800/60 flex flex-col z-30 shadow-2xl overflow-y-auto">
-    <!-- Cabeçalho Clínica / Identidade Visual Verde Folha -->
+    <!-- Cabeçalho Verde Folha -->
     <div class="p-4 bg-gradient-to-r from-emerald-800 to-green-700 border-b border-emerald-600/50 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shadow-inner">
@@ -94,7 +93,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-extrabold tracking-tight text-white">TheraPlay</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-400/30">v1.3</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-400/30">v1.4</span>
           </div>
           <p class="text-xs text-emerald-100/90">Fisioterapia Motora &amp; Neurofuncional</p>
         </div>
@@ -104,9 +103,8 @@
       </button>
     </div>
 
-    <!-- Formulário de Parâmetros Terapêuticos -->
-    <div class="p-4 space-y-4 flex-1">
-      <!-- Identificação Opcional -->
+    <!-- Parâmetros Terapêuticos -->
+    <div class="p-4 space-y-3.5 flex-1">
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Paciente / Código (Local)</label>
         <input id="inputPatient" type="text" placeholder="Ex.: Paciente A (Opcional)"
@@ -125,26 +123,26 @@
         </div>
       </div>
 
-      <!-- Segmentos Corporais Ativos -->
+      <!-- Segmentos Corporais -->
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Segmentos Rastreados</label>
         <div class="grid grid-cols-3 gap-2" id="segmentGroup">
-          <button type="button" data-seg="hands" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center">
+          <button type="button" data-seg="hands" class="seg-btn py-2 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center">
             Mãos (MMSS)
           </button>
-          <button type="button" data-seg="feet" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
+          <button type="button" data-seg="feet" class="seg-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
             Pés (MMII)
           </button>
-          <button type="button" data-seg="both" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
+          <button type="button" data-seg="both" class="seg-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
             Corpo Todo
           </button>
         </div>
       </div>
 
-      <!-- Foco Terapêutico & Lateralidade -->
+      <!-- Foco Terapêutico -->
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Foco Espacial &amp; Linha Média</label>
-        <select id="selectFocus" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+        <select id="selectFocus" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
           <option value="bilateral">Bilateral Livre (Alcance Global)</option>
           <option value="midline">Cruzamento de Linha Média (Contralateral)</option>
           <option value="right">Foco Hemicorpo Direito</option>
@@ -153,20 +151,29 @@
         </select>
       </div>
 
-      <!-- Tamanho do Alvo e Opções Rápidas -->
-      <div class="grid grid-cols-2 gap-3">
+      <!-- Perfil de Desempenho / Resolução da Câmera -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Desempenho &amp; Resolução da Câmera</label>
+        <select id="selectQuality" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-emerald-600/60 text-xs font-bold text-emerald-200 focus:outline-none focus:border-emerald-400">
+          <option value="ultra" selected>Ultra Leve (320×240) — Máximo FPS Tablet</option>
+          <option value="balanced">Equilibrado (480×360) — Mais Nitidez</option>
+        </select>
+      </div>
+
+      <!-- Tamanho do Alvo e Espelhamento -->
+      <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Tamanho do Alvo</label>
-          <select id="selectTargetSize" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
-            <option value="62">Grande (Fácil)</option>
-            <option value="46" selected>Médio (Padrão)</option>
-            <option value="34">Pequeno (Precisão)</option>
+          <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Tamanho do Alvo</label>
+          <select id="selectTargetSize" class="w-full px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
+            <option value="54">Grande (Fácil)</option>
+            <option value="40" selected>Médio (Padrão)</option>
+            <option value="30">Pequeno (Precisão)</option>
           </select>
         </div>
-        <div class="flex flex-col justify-end gap-1.5">
-          <label class="flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
+        <div class="flex flex-col justify-end">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer bg-slate-800/80 px-2.5 py-2 rounded-xl border border-slate-700">
             <input id="chkMirror" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
-            <span>Espelhar Câmera</span>
+            <span>Espelhar</span>
           </label>
         </div>
       </div>
@@ -177,7 +184,7 @@
       </div>
     </div>
 
-    <!-- Botão Principal de Início -->
+    <!-- Botão Iniciar -->
     <div class="p-4 bg-slate-950/90 border-t border-slate-800 shrink-0">
       <button id="btnStartSession" type="button"
         class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 active:scale-[0.99] text-white font-extrabold text-base tracking-wide shadow-lg shadow-emerald-950/80 flex items-center justify-center gap-2 transition">
@@ -187,16 +194,16 @@
         <span>INICIAR SESSÃO</span>
       </button>
       <p class="text-[11px] text-center text-slate-400 mt-2">
-        Processamento 100% local no tablet (LGPD) • Modo Turbo 640×480
+        100% Local (LGPD) • Motor Desacoplado 60 FPS
       </p>
     </div>
   </aside>
 
-  <!-- ARENA INTERATIVA (Câmera + Alvos + HUD) -->
+  <!-- ARENA INTERATIVA -->
   <main id="arenaContainer" class="relative flex-1 h-full w-full bg-emerald-950 flex items-center justify-center overflow-hidden">
     <canvas id="gameCanvas" class="block w-full h-full object-cover"></canvas>
 
-    <!-- Tela de Espera antes de Iniciar -->
+    <!-- Tela de Espera -->
     <div id="idlePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none bg-gradient-to-br from-emerald-950 via-slate-900 to-green-950">
       <div class="w-20 h-20 rounded-3xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-4">
         <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -205,11 +212,11 @@
       </div>
       <h2 class="text-xl md:text-2xl font-extrabold text-white mb-2">Pronto para a Sessão Terapêutica</h2>
       <p class="text-sm text-emerald-200/80 max-w-md">
-        Apoie o tablet na horizontal a cerca de 1,5m a 2m do paciente, ajuste os parâmetros ao lado e toque em <strong class="text-emerald-300">INICIAR SESSÃO</strong>.
+        Apoie o tablet na horizontal a 1,5m–2m do paciente, ajuste os parâmetros ao lado e toque em <strong class="text-emerald-300">INICIAR SESSÃO</strong>.
       </p>
     </div>
 
-    <!-- HUD Superior Durante a Sessão -->
+    <!-- HUD Superior -->
     <div id="sessionHud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
       <div class="flex items-center gap-2 pointer-events-auto">
         <button id="btnStopSession" type="button" class="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white font-bold text-xs shadow-lg backdrop-blur-sm border border-red-400/40">
@@ -221,7 +228,6 @@
         </div>
       </div>
 
-      <!-- Indicador Central de Comando / Alvo -->
       <div id="hudPrompt" class="hidden sm:flex px-4 py-1.5 rounded-full bg-emerald-900/85 border border-emerald-400/40 text-emerald-100 text-xs font-bold backdrop-blur-sm shadow">
         Toque nos alvos verdes!
       </div>
@@ -231,13 +237,13 @@
           <span class="text-[11px] uppercase font-bold text-emerald-400">Acertos</span>
           <span id="hudScore" class="text-xl font-black tabular-nums text-emerald-300">0</span>
         </div>
-        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-[11px] font-mono text-slate-300 backdrop-blur-sm">
-          <span id="hudFps">--</span> FPS
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-[11px] font-mono text-emerald-300 backdrop-blur-sm">
+          <span id="hudFps">--</span> FPS <span class="text-slate-400">| IA</span> <span id="hudAiHz">--</span>Hz
         </div>
       </div>
     </div>
 
-    <!-- OVERLAY DE CARREGAMENTO E DIAGNÓSTICO DE INICIALIZAÇÃO -->
+    <!-- OVERLAY DE CARREGAMENTO -->
     <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-6 text-center">
       <div class="w-14 h-14 border-4 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-4"></div>
       <h3 id="loadingTitle" class="text-lg font-extrabold text-white mb-1">Preparando Sensor e IA...</h3>
@@ -251,19 +257,18 @@
     </div>
   </main>
 
-  <!-- MODAL DE RELATÓRIO CLÍNICO PÓS-SESSÃO -->
+  <!-- MODAL DE RELATÓRIO CLÍNICO -->
   <div id="reportModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-emerald-600/50 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 bg-gradient-to-r from-emerald-800 to-green-700 flex items-center justify-between">
         <div>
           <h2 class="text-lg font-extrabold text-white">Relatório Biomecânico da Sessão</h2>
-          <p id="reportSubtitle" class="text-xs text-emerald-100">Resumo pronto para prontuário eletrônico</p>
+          <p class="text-xs text-emerald-100">Resumo pronto para prontuário eletrônico</p>
         </div>
         <span class="px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-300 text-xs font-bold">Salvo Offline</span>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4">
-        <!-- Cards de Métricas Principais -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700">
             <div class="text-[11px] text-slate-400 font-bold uppercase">Acertos Totais</div>
@@ -283,7 +288,6 @@
           </div>
         </div>
 
-        <!-- Texto Clínico Formatado -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="text-xs font-bold uppercase tracking-wider text-emerald-400">Evolução Clínica (Copiar e Colar)</label>
@@ -307,7 +311,7 @@
     </div>
   </div>
 
-  <!-- MODAL DE HISTÓRICO OFFLINE (LOCALSTORAGE) -->
+  <!-- MODAL DE HISTÓRICO OFFLINE -->
   <div id="historyModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
@@ -324,13 +328,14 @@
 
   <script>
     // =========================================================================
-    // ESTADO GLOBAL E CONFIGURAÇÕES DO THERAPLAY v1.3
+    // ESTADO GLOBAL E CONFIGURAÇÕES DO THERAPLAY v1.4
     // =========================================================================
     const state = {
       durationSec: 60,
-      segmentMode: 'hands', // 'hands' | 'feet' | 'both'
-      focusMode: 'bilateral', // 'bilateral' | 'midline' | 'right' | 'left' | 'upper'
-      targetRadius: 46,
+      segmentMode: 'hands',
+      focusMode: 'bilateral',
+      qualityMode: 'ultra', // 'ultra' (320x240) | 'balanced' (480x360)
+      targetRadius: 40,
       mirror: true,
       audioEnabled: true,
       patientName: '',
@@ -340,23 +345,22 @@
       cancelRequested: false,
       remainingSec: 60,
       timerInterval: null,
-      animFrameId: null,
+      renderFrameId: null,
+      aiLoopTimer: null,
 
       poseInstance: null,
       poseInitialized: false,
       mediaStream: null,
       audioCtx: null,
 
-      // Métricas em tempo real
       score: 0,
       target: null,
       targetSpawnTime: 0,
       particles: [],
       floatingTexts: [],
       lastLandmarks: null,
-      personDetected: false,
+      lastAiUpdateTime: 0,
 
-      // Contadores biomecânicos
       metrics: {
         reactionTimesAll: [],
         reactionTimesRight: [],
@@ -367,16 +371,17 @@
         zones: { supEsq: 0, supDir: 0, infEsq: 0, infDir: 0 }
       },
 
-      // FPS
-      frameCount: 0,
-      lastFpsUpdate: performance.now(),
-      currentFps: 0
+      // Medidores independentes (Tela FPS vs IA Hz)
+      renderFrameCount: 0,
+      aiFrameCount: 0,
+      lastPerfUpdate: performance.now(),
+      currentFps: 0,
+      currentAiHz: 0
     };
 
-    // Referências DOM
     const videoEl = document.getElementById('cameraVideo');
     const canvasEl = document.getElementById('gameCanvas');
-    const ctx = canvasEl.getContext('2d');
+    const ctx = canvasEl.getContext('2d', { alpha: false });
     const controlSidebar = document.getElementById('controlSidebar');
     const idlePlaceholder = document.getElementById('idlePlaceholder');
     const sessionHud = document.getElementById('sessionHud');
@@ -386,7 +391,7 @@
     const loadingProgressBar = document.getElementById('loadingProgressBar');
 
     // =========================================================================
-    // CONTROLES DA INTERFACE DE CONFIGURAÇÃO
+    // CONTROLES DA INTERFACE
     // =========================================================================
     document.querySelectorAll('.dur-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -401,9 +406,9 @@
     document.querySelectorAll('.seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.seg-btn').forEach(b => {
-          b.className = 'seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center';
+          b.className = 'seg-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center';
         });
-        btn.className = 'seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center';
+        btn.className = 'seg-btn py-2 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center';
         state.segmentMode = btn.dataset.seg;
       });
     });
@@ -426,7 +431,7 @@
     });
 
     // =========================================================================
-    // SINTETIZADOR DE ÁUDIO OFFLINE (SEM DEPENDÊNCIA DE ARQUIVOS EXTERNOS)
+    // ÁUDIO OFFLINE
     // =========================================================================
     function initAudio() {
       if (!state.audioCtx) {
@@ -445,39 +450,38 @@
         const osc = state.audioCtx.createOscillator();
         const gain = state.audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, now); // Ré5
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12); // Lá5
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
         gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc.connect(gain);
         gain.connect(state.audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.17);
+        osc.stop(now + 0.16);
       } catch (e) {}
     }
 
     function playFinishSound() {
       if (!state.audioEnabled || !state.audioCtx) return;
       try {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, idx) => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
           const now = state.audioCtx.currentTime + idx * 0.1;
           const osc = state.audioCtx.createOscillator();
           const gain = state.audioCtx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, now);
           gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
           osc.connect(gain);
           gain.connect(state.audioCtx.destination);
           osc.start(now);
-          osc.stop(now + 0.26);
+          osc.stop(now + 0.25);
         });
       } catch (e) {}
     }
 
     // =========================================================================
-    // FLUXO BLINDADO DE INICIALIZAÇÃO (CORREÇÃO PRINCIPAL DA v1.3)
+    // INICIALIZAÇÃO OTIMIZADA DA CÂMERA E MEDIAPIPE
     // =========================================================================
     function updateLoadingUi(title, stepText, percent) {
       loadingTitle.textContent = title;
@@ -504,7 +508,7 @@
           if (performance.now() - start > timeoutMs) {
             return reject(new Error('Tempo esgotado aguardando imagem da câmera.'));
           }
-          setTimeout(check, 80);
+          setTimeout(check, 70);
         }
         check();
       });
@@ -512,18 +516,18 @@
 
     async function ensureMediaPipeReady() {
       if (typeof Pose === 'undefined') {
-        throw new Error('Biblioteca MediaPipe não carregou. Verifique a conexão Wi-Fi e recarregue a página.');
+        throw new Error('Biblioteca MediaPipe não carregou. Verifique a conexão Wi-Fi e recarregue.');
       }
       if (!state.poseInstance) {
         state.poseInstance = new Pose({
           locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`
         });
         state.poseInstance.setOptions({
-          modelComplexity: 0, // Modo Turbo (Lite) ideal para tablets Android
+          modelComplexity: 0, // Modelo Lite (mais rápido)
           smoothLandmarks: true,
           enableSegmentation: false,
-          minDetectionConfidence: 0.5,
-          minTrackingConfidence: 0.5
+          minDetectionConfidence: 0.48,
+          minTrackingConfidence: 0.48
         });
         state.poseInstance.onResults(onPoseResults);
       }
@@ -533,30 +537,33 @@
         }
         state.poseInitialized = true;
       }
-      // Pré-aquecimento com o primeiro quadro válido para evitar congelamento ao iniciar o cronômetro
       await state.poseInstance.send({ image: videoEl });
     }
 
     async function startSessionFlow() {
-      // Captura parâmetros atuais
       state.patientName = document.getElementById('inputPatient').value.trim() || 'Paciente';
       state.focusMode = document.getElementById('selectFocus').value;
+      state.qualityMode = document.getElementById('selectQuality').value;
       state.targetRadius = parseInt(document.getElementById('selectTargetSize').value, 10);
       state.mirror = document.getElementById('chkMirror').checked;
       state.audioEnabled = document.getElementById('chkAudio').checked;
       state.cancelRequested = false;
 
+      const camW = state.qualityMode === 'ultra' ? 320 : 480;
+      const camH = state.qualityMode === 'ultra' ? 240 : 360;
+
       initAudio();
       loadingOverlay.classList.remove('hidden');
-      updateLoadingUi('Iniciando TheraPlay...', 'Passo 1/3: Solicitando permissão da câmera frontal...', 25);
+      updateLoadingUi('Iniciando TheraPlay...', `Passo 1/3: Abrindo câmera em ${camW}×${camH}...`, 25);
 
       try {
         stopCameraStream();
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'user',
-            width: { ideal: 640 },
-            height: { ideal: 480 }
+            width: { ideal: camW, max: 640 },
+            height: { ideal: camH, max: 480 },
+            frameRate: { ideal: 30, max: 60 }
           },
           audio: false
         });
@@ -570,10 +577,10 @@
         videoEl.srcObject = stream;
         await videoEl.play();
 
-        updateLoadingUi('Estabilizando Vídeo...', 'Passo 2/3: Aguardando resolução da câmera (640×480)...', 55);
+        updateLoadingUi('Estabilizando Vídeo...', 'Passo 2/3: Sincronizando sensor de imagem...', 55);
         await waitForValidVideoFrame(videoEl, 10000);
 
-        updateLoadingUi('Carregando IA Motora...', 'Passo 3/3: Inicializando rastreamento corporal MediaPipe...', 82);
+        updateLoadingUi('Carregando IA Motora...', 'Passo 3/3: Compilando rastreamento leve...', 82);
         await ensureMediaPipeReady();
 
         if (state.cancelRequested) return;
@@ -582,7 +589,7 @@
         setTimeout(() => {
           loadingOverlay.classList.add('hidden');
           beginActiveSession();
-        }, 200);
+        }, 150);
 
       } catch (err) {
         console.error('Erro na inicialização:', err);
@@ -591,18 +598,21 @@
         alert(
           'Não foi possível iniciar a câmera ou a IA:\n\n' +
           (err.message || err) +
-          '\n\nDica: Verifique se a permissão de Câmera está ativada no cadeado/ajustes ao lado do endereço do site.'
+          '\n\nVerifique se a permissão de Câmera está liberada no navegador.'
         );
       }
     }
 
     // =========================================================================
-    // EXECUÇÃO ATIVA DO JOGO E DETECÇÃO BIOMECÂNICA
+    // MOTOR DESACOPLADO: RENDERIZAÇÃO 60 FPS + IA ASSÍNCRONA
     // =========================================================================
     function resizeCanvas() {
       const rect = document.getElementById('arenaContainer').getBoundingClientRect();
-      canvasEl.width = Math.max(320, Math.floor(rect.width));
-      canvasEl.height = Math.max(240, Math.floor(rect.height));
+      // Limita a largura interna do canvas a 960px para evitar sobrecarga na tela 2K do tablet
+      const maxInternalW = 960;
+      const scale = rect.width > maxInternalW ? (maxInternalW / rect.width) : 1;
+      canvasEl.width = Math.max(320, Math.floor(rect.width * scale));
+      canvasEl.height = Math.max(240, Math.floor(rect.height * scale));
     }
     window.addEventListener('resize', resizeCanvas);
 
@@ -610,6 +620,7 @@
       state.score = 0;
       state.particles = [];
       state.floatingTexts = [];
+      state.lastLandmarks = null;
       state.metrics = {
         reactionTimesAll: [],
         reactionTimesRight: [],
@@ -626,8 +637,10 @@
       state.remainingSec = state.durationSec;
       state.isRunning = true;
       state.isProcessingFrame = false;
+      state.renderFrameCount = 0;
+      state.aiFrameCount = 0;
+      state.lastPerfUpdate = performance.now();
 
-      // Recolhe barra lateral e entra em tela cheia
       controlSidebar.classList.add('hidden');
       idlePlaceholder.classList.add('hidden');
       sessionHud.classList.remove('hidden');
@@ -636,7 +649,6 @@
         document.documentElement.requestFullscreen().catch(() => {});
       }
 
-      // Aguarda 1 tick para o layout expandir antes de medir o canvas
       requestAnimationFrame(() => {
         resizeCanvas();
         spawnTarget();
@@ -652,7 +664,9 @@
           }
         }, 1000);
 
-        processVideoLoop();
+        // Inicia os dois motores de forma independente
+        renderLoop();
+        aiLoop();
       });
     }
 
@@ -666,9 +680,11 @@
       document.getElementById('hudTimer').textContent = formatTime(state.remainingSec);
       document.getElementById('hudScore').textContent = state.score;
       document.getElementById('hudFps').textContent = state.currentFps;
+      document.getElementById('hudAiHz').textContent = state.currentAiHz;
     }
 
-    async function processVideoLoop() {
+    // Loop 1: IA Roda o mais rápido possível em segundo plano sem travar o vídeo
+    async function aiLoop() {
       if (!state.isRunning) return;
 
       if (!state.isProcessingFrame && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
@@ -676,16 +692,21 @@
         try {
           await state.poseInstance.send({ image: videoEl });
         } catch (e) {
-          // Ignora falha pontual de quadro para manter o loop contínuo no Android
         } finally {
           state.isProcessingFrame = false;
         }
       }
 
-      state.animFrameId = requestAnimationFrame(processVideoLoop);
+      state.aiLoopTimer = setTimeout(aiLoop, 4);
     }
 
-    // Converte coordenada normalizada (0..1) da câmera para pixels na tela
+    function onPoseResults(results) {
+      if (!state.isRunning) return;
+      state.aiFrameCount += 1;
+      state.lastLandmarks = results.poseLandmarks || null;
+      state.lastAiUpdateTime = performance.now();
+    }
+
     function toScreenX(normX) {
       return (state.mirror ? (1 - normX) : normX) * canvasEl.width;
     }
@@ -696,16 +717,15 @@
     function spawnTarget() {
       const w = canvasEl.width;
       const h = canvasEl.height;
-      const marginX = Math.max(70, state.targetRadius + 24);
-      const marginTop = Math.max(85, state.targetRadius + 30);
-      const marginBottom = Math.max(60, state.targetRadius + 20);
+      const marginX = Math.max(60, state.targetRadius + 20);
+      const marginTop = Math.max(75, state.targetRadius + 25);
+      const marginBottom = Math.max(50, state.targetRadius + 18);
 
       let minX = marginX;
       let maxX = w - marginX;
       let minY = marginTop;
       let maxY = h - marginBottom;
 
-      // Ajusta região conforme o foco clínico escolhido
       if (state.focusMode === 'right') {
         minX = w * 0.54;
       } else if (state.focusMode === 'left') {
@@ -713,7 +733,6 @@
       } else if (state.focusMode === 'upper') {
         maxY = h * 0.52;
       } else if (state.focusMode === 'midline') {
-        // Alterna entre lado esquerdo e direito exigindo cruzamento
         const nextSide = (state.score % 2 === 0) ? 'left' : 'right';
         if (nextSide === 'left') maxX = w * 0.44;
         else minX = w * 0.56;
@@ -725,17 +744,11 @@
       let x = minX + Math.random() * (maxX - minX);
       let y = minY + Math.random() * (maxY - minY);
 
-      // Evita nascer exatamente em cima do alvo anterior
       if (state.target && Math.hypot(x - state.target.x, y - state.target.y) < state.targetRadius * 2.2) {
         x = w - x;
       }
 
-      state.target = {
-        x,
-        y,
-        r: state.targetRadius,
-        pulse: 0
-      };
+      state.target = { x, y, r: state.targetRadius, pulse: 0 };
       state.targetSpawnTime = performance.now();
     }
 
@@ -747,23 +760,23 @@
           effectors.push({
             x: toScreenX(lm.x),
             y: toScreenY(lm.y),
-            side, // 'right' ou 'left' anatômico
-            type  // 'hand' ou 'foot'
+            side,
+            type
           });
         }
       };
 
       if (state.segmentMode === 'hands' || state.segmentMode === 'both') {
-        addPoint(16, 'right', 'hand'); // Punho direito anatômico
-        addPoint(20, 'right', 'hand'); // Indicador direito anatômico
-        addPoint(15, 'left', 'hand');  // Punho esquerdo anatômico
-        addPoint(19, 'left', 'hand');  // Indicador esquerdo anatômico
+        addPoint(16, 'right', 'hand');
+        addPoint(20, 'right', 'hand');
+        addPoint(15, 'left', 'hand');
+        addPoint(19, 'left', 'hand');
       }
       if (state.segmentMode === 'feet' || state.segmentMode === 'both') {
-        addPoint(28, 'right', 'foot'); // Tornozelo direito anatômico
-        addPoint(32, 'right', 'foot'); // Ponta do pé direito
-        addPoint(27, 'left', 'foot');  // Tornozelo esquerdo anatômico
-        addPoint(31, 'left', 'foot');  // Ponta do pé esquerdo
+        addPoint(28, 'right', 'foot');
+        addPoint(32, 'right', 'foot');
+        addPoint(27, 'left', 'foot');
+        addPoint(31, 'left', 'foot');
       }
       return effectors;
     }
@@ -792,17 +805,13 @@
         state.metrics.reactionTimesLeft.push(reactionMs);
       }
 
-      // Verifica cruzamento de linha média anatômica
       const targetOnScreenRight = state.target.x > midlineX;
       const crossed = state.mirror
         ? ((effector.side === 'right' && !targetOnScreenRight) || (effector.side === 'left' && targetOnScreenRight))
         : ((effector.side === 'right' && targetOnScreenRight) || (effector.side === 'left' && !targetOnScreenRight));
 
-      if (crossed) {
-        state.metrics.midlineCrossings += 1;
-      }
+      if (crossed) state.metrics.midlineCrossings += 1;
 
-      // Distribuição espacial por quadrante na tela
       const isTop = state.target.y < canvasEl.height / 2;
       const isLeft = state.target.x < canvasEl.width / 2;
       if (isTop && isLeft) state.metrics.zones.supEsq += 1;
@@ -810,11 +819,10 @@
       else if (!isTop && isLeft) state.metrics.zones.infEsq += 1;
       else state.metrics.zones.infDir += 1;
 
-      // Efeitos visuais e sonoros
       playHitSound();
-      for (let i = 0; i < 14; i++) {
-        const angle = (Math.PI * 2 * i) / 14;
-        const speed = 2.5 + Math.random() * 4.5;
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12;
+        const speed = 2.2 + Math.random() * 4;
         state.particles.push({
           x: state.target.x,
           y: state.target.y,
@@ -826,7 +834,7 @@
       }
       state.floatingTexts.push({
         x: state.target.x,
-        y: state.target.y - 12,
+        y: state.target.y - 10,
         text: crossed ? `+1 Cruzamento (${reactionMs}ms)` : `+1 (${reactionMs}ms)`,
         alpha: 1,
         color: crossed ? '#fde047' : '#86efac'
@@ -836,62 +844,80 @@
       spawnTarget();
     }
 
-    function onPoseResults(results) {
+    function drawRoundedBox(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // Loop 2: Renderização fluida a 60 FPS
+    function renderLoop() {
       if (!state.isRunning) return;
 
-      // Atualiza FPS
-      state.frameCount += 1;
       const now = performance.now();
-      if (now - state.lastFpsUpdate >= 1000) {
-        state.currentFps = state.frameCount;
-        state.frameCount = 0;
-        state.lastFpsUpdate = now;
+      state.renderFrameCount += 1;
+      if (now - state.lastPerfUpdate >= 1000) {
+        state.currentFps = state.renderFrameCount;
+        state.currentAiHz = state.aiFrameCount;
+        state.renderFrameCount = 0;
+        state.aiFrameCount = 0;
+        state.lastPerfUpdate = now;
         document.getElementById('hudFps').textContent = state.currentFps;
+        document.getElementById('hudAiHz').textContent = state.currentAiHz;
       }
 
       const w = canvasEl.width;
       const h = canvasEl.height;
 
-      // 1. Desenha quadro da câmera (espelhado se ativo)
-      ctx.save();
-      if (state.mirror) {
-        ctx.translate(w, 0);
-        ctx.scale(-1, 1);
+      // Desenha vídeo direto da câmera em 60 FPS
+      if (videoEl.readyState >= 2) {
+        ctx.save();
+        if (state.mirror) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(videoEl, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#052e16';
+        ctx.fillRect(0, 0, w, h);
       }
-      ctx.drawImage(results.image, 0, 0, w, h);
-      ctx.restore();
 
-      // Leve escurecimento para destacar alvos e pontos motores
-      ctx.fillStyle = 'rgba(5, 46, 22, 0.22)';
+      ctx.fillStyle = 'rgba(5, 46, 22, 0.20)';
       ctx.fillRect(0, 0, w, h);
 
-      const landmarks = results.poseLandmarks;
-      state.personDetected = !!(landmarks && landmarks.length > 0);
+      const landmarks = state.lastLandmarks;
+      const personDetected = !!(landmarks && landmarks.length > 0 && (now - state.lastAiUpdateTime < 1500));
 
-      // 2. Desenha esqueleto simplificado e verifica colisão
-      if (state.personDetected) {
+      if (personDetected) {
         const midlineX = getBodyMidlineX(landmarks);
 
-        // Linha guia discreta no modo Cruzamento de Linha Média
         if (state.focusMode === 'midline') {
           ctx.save();
           ctx.setLineDash([8, 8]);
           ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(midlineX, 60);
-          ctx.lineTo(midlineX, h - 20);
+          ctx.moveTo(midlineX, 55);
+          ctx.lineTo(midlineX, h - 18);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Conexões principais do tronco e membros
         const connections = [
           [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
           [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
         ];
         ctx.strokeStyle = 'rgba(134, 239, 172, 0.55)';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.5;
         connections.forEach(([a, b]) => {
           const lmA = landmarks[a];
           const lmB = landmarks[b];
@@ -903,67 +929,61 @@
           }
         });
 
-        // Efetores ativos (Mãos / Pés) e detecção de toque no alvo
         const effectors = getActiveEffectors(landmarks);
         let hitTriggered = false;
 
         effectors.forEach(eff => {
-          // Desenha marcador luminoso no ponto ativo
           ctx.beginPath();
-          ctx.arc(eff.x, eff.y, 14, 0, Math.PI * 2);
-          ctx.fillStyle = eff.side === 'right' ? 'rgba(56, 189, 248, 0.85)' : 'rgba(251, 191, 36, 0.85)';
+          ctx.arc(eff.x, eff.y, 12, 0, Math.PI * 2);
+          ctx.fillStyle = eff.side === 'right' ? 'rgba(56, 189, 248, 0.88)' : 'rgba(251, 191, 36, 0.88)';
           ctx.fill();
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2;
           ctx.strokeStyle = '#ffffff';
           ctx.stroke();
 
           if (!hitTriggered && state.target) {
             const dist = Math.hypot(eff.x - state.target.x, eff.y - state.target.y);
-            if (dist <= state.target.r + 18) {
+            if (dist <= state.target.r + 16) {
               hitTriggered = true;
               registerHit(eff, midlineX);
             }
           }
         });
       } else {
-        // Aviso amigável caso o paciente saia do enquadramento
         ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-        ctx.roundRect(w / 2 - 190, h - 75, 380, 44, 12);
+        drawRoundedBox(w / 2 - 175, h - 68, 350, 40, 10);
         ctx.fill();
         ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.font = 'bold 13px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Posicione o paciente visível na câmera', w / 2, h - 48);
+        ctx.fillText('Posicione o paciente visível na câmera', w / 2, h - 43);
       }
 
-      // 3. Desenha Alvo Terapêutico Pulsante
+      // Alvo Terapêutico
       if (state.target) {
         state.target.pulse = (state.target.pulse + 0.08) % (Math.PI * 2);
-        const outerR = state.target.r + Math.sin(state.target.pulse) * 6;
+        const outerR = state.target.r + Math.sin(state.target.pulse) * 5;
 
-        // Halo externo
         ctx.beginPath();
-        ctx.arc(state.target.x, state.target.y, outerR + 8, 0, Math.PI * 2);
+        ctx.arc(state.target.x, state.target.y, outerR + 7, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
         ctx.fill();
 
-        // Círculo principal verde-folha
         ctx.beginPath();
         ctx.arc(state.target.x, state.target.y, state.target.r, 0, Math.PI * 2);
         ctx.fillStyle = '#16a34a';
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.strokeStyle = '#dcfce7';
         ctx.stroke();
 
-        // Centro de foco visual
         ctx.beginPath();
         ctx.arc(state.target.x, state.target.y, state.target.r * 0.35, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
       }
 
-      // 4. Atualiza Partículas e Textos Flutuantes
+      // Partículas e Feedbacks
       state.particles = state.particles.filter(p => p.alpha > 0.05);
       state.particles.forEach(p => {
         p.x += p.vx;
@@ -972,26 +992,28 @@
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.globalAlpha = 1;
 
       state.floatingTexts = state.floatingTexts.filter(ft => ft.alpha > 0.05);
       state.floatingTexts.forEach(ft => {
-        ft.y -= 1.2;
+        ft.y -= 1.1;
         ft.alpha *= 0.95;
         ctx.globalAlpha = ft.alpha;
-        ctx.font = 'bold 16px system-ui, sans-serif';
+        ctx.font = 'bold 15px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
       });
       ctx.globalAlpha = 1;
+
+      state.renderFrameId = requestAnimationFrame(renderLoop);
     }
 
     // =========================================================================
-    // ENCERRAMENTO, CÁLCULO BIOMECÂNICO E RELATÓRIO CLÍNICO
+    // ENCERRAMENTO E RELATÓRIO BIOMECÂNICO
     // =========================================================================
     function avg(arr) {
       if (!arr || arr.length === 0) return 0;
@@ -1001,7 +1023,8 @@
     function finishSession(stoppedEarly) {
       state.isRunning = false;
       if (state.timerInterval) clearInterval(state.timerInterval);
-      if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+      if (state.renderFrameId) cancelAnimationFrame(state.renderFrameId);
+      if (state.aiLoopTimer) clearTimeout(state.aiLoopTimer);
       stopCameraStream();
 
       if (document.fullscreenElement) {
@@ -1058,14 +1081,12 @@ INDICADORES BIOMECÂNICOS E VISOMOTORES:
 - Cruzamentos de Linha Média Executados: ${state.metrics.midlineCrossings}
 - Distribuição Espacial: Sup. Esq (${z.supEsq}) | Sup. Dir (${z.supDir}) | Inf. Esq (${z.infEsq}) | Inf. Dir (${z.infDir})`;
 
-      // Preenche cards do modal
       document.getElementById('statHits').textContent = state.score;
       document.getElementById('statAvgReaction').textContent = avgAll ? `${avgAll} ms` : '--';
       document.getElementById('statSymmetry').textContent = totalSideHits ? `${symmetryPct}%` : '--';
       document.getElementById('statMidline').textContent = state.metrics.midlineCrossings;
       document.getElementById('reportTextArea').value = reportText;
 
-      // Salva no histórico local (localStorage)
       saveSessionHistory({
         date: dateStr,
         patient: state.patientName,
@@ -1090,7 +1111,7 @@ INDICADORES BIOMECÂNICOS E VISOMOTORES:
     });
 
     // =========================================================================
-    // GERENCIAMENTO DO HISTÓRICO OFFLINE
+    // HISTÓRICO OFFLINE (LOCALSTORAGE)
     // =========================================================================
     const STORAGE_KEY = 'theraplay_sessions_v1';
 
