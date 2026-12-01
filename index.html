@@ -1,1119 +1,1145 @@
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TheraPlay v1.2 - Fisio Interativo</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#15803d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TheraPlay" />
+  <title>TheraPlay v1.3 — Fisioterapia Motora Interativa</title>
 
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#16A34A',
-                        primaryDark: '#15803D',
-                        bgSoft: '#F0FDF4'
-                    },
-                    fontFamily: {
-                        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        body: ['Inter', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
+  <!-- Google MediaPipe Pose (Versão estável fixada para carregamento rápido) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 
-    <!-- MediaPipe Pose -->
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+  <!-- Manifesto PWA Dinâmico (Permite instalar pelo Chrome em Tela Cheia sem arquivos extras) -->
+  <script>
+    (function setupDynamicManifest() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#15803d"/>
+        <circle cx="256" cy="150" r="44" fill="#dcfce7"/>
+        <path d="M136 235 Q256 205 376 235" stroke="#4ade80" stroke-width="34" stroke-linecap="round" fill="none"/>
+        <path d="M256 215 L256 325 M256 325 L190 425 M256 325 L322 425" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #F0FDF4;
-            overscroll-behavior: none;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+      const linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      linkIcon.href = iconUrl;
+      document.head.appendChild(linkIcon);
 
-        .font-heading {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
+      const manifest = {
+        name: 'TheraPlay — Fisioterapia Interativa',
+        short_name: 'TheraPlay',
+        description: 'Sistema terapêutico de rastreamento motor em tempo real',
+        start_url: window.location.href,
+        display: 'standalone',
+        orientation: 'landscape',
+        background_color: '#052e16',
+        theme_color: '#15803d',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(blob);
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #052e16;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    /* Barra de rolagem discreta no painel clínico */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+    ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 9999px; }
+  </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col text-slate-800">
+<body class="text-slate-100 flex flex-col md:flex-row h-screen w-screen overflow-hidden">
 
-    <!-- ==============================================
-         HEADER FIXO
-         ============================================== -->
-    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
-        <div class="flex items-center space-x-3">
-            <div class="bg-primary text-white p-2.5 rounded-xl shadow-md">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <div>
-                <h1 class="font-heading font-bold text-lg text-slate-900 tracking-tight leading-none">TheraPlay</h1>
-                <span class="text-xs font-semibold text-primary uppercase tracking-wider">v1.2 • Modo Turbo Clínico</span>
-            </div>
+  <!-- Vídeo oculto usado como fonte bruta para o MediaPipe -->
+  <video id="cameraVideo" playsinline muted autoplay class="hidden"></video>
+
+  <!-- PAINEL LATERAL DO TERAPEUTA (Recolhe automaticamente ao iniciar a sessão) -->
+  <aside id="controlSidebar" class="w-full md:w-[370px] lg:w-[400px] h-full bg-slate-900/95 border-r border-emerald-800/60 flex flex-col z-30 shadow-2xl overflow-y-auto">
+    <!-- Cabeçalho Clínica / Identidade Visual Verde Folha -->
+    <div class="p-4 bg-gradient-to-r from-emerald-800 to-green-700 border-b border-emerald-600/50 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="2.5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10c4-1.5 10-1.5 14 0M12 9v6m0 0l-3.5 5.5M12 15l3.5 5.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white">TheraPlay</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-300 border border-emerald-400/30">v1.3</span>
+          </div>
+          <p class="text-xs text-emerald-100/90">Fisioterapia Motora &amp; Neurofuncional</p>
+        </div>
+      </div>
+      <button id="btnOpenHistory" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-950 text-emerald-200 text-xs font-semibold border border-emerald-500/30 transition">
+        Histórico
+      </button>
+    </div>
+
+    <!-- Formulário de Parâmetros Terapêuticos -->
+    <div class="p-4 space-y-4 flex-1">
+      <!-- Identificação Opcional -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Paciente / Código (Local)</label>
+        <input id="inputPatient" type="text" placeholder="Ex.: Paciente A (Opcional)"
+          class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <!-- Duração da Sessão -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Duração da Sessão</label>
+        <div class="grid grid-cols-5 gap-1.5" id="durationGroup">
+          <button type="button" data-sec="30" class="dur-btn py-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300">30s</button>
+          <button type="button" data-sec="60" class="dur-btn py-2 rounded-lg text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow">1m</button>
+          <button type="button" data-sec="120" class="dur-btn py-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300">2m</button>
+          <button type="button" data-sec="180" class="dur-btn py-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300">3m</button>
+          <button type="button" data-sec="300" class="dur-btn py-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300">5m</button>
+        </div>
+      </div>
+
+      <!-- Segmentos Corporais Ativos -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Segmentos Rastreados</label>
+        <div class="grid grid-cols-3 gap-2" id="segmentGroup">
+          <button type="button" data-seg="hands" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center">
+            Mãos (MMSS)
+          </button>
+          <button type="button" data-seg="feet" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
+            Pés (MMII)
+          </button>
+          <button type="button" data-seg="both" class="seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center">
+            Corpo Todo
+          </button>
+        </div>
+      </div>
+
+      <!-- Foco Terapêutico & Lateralidade -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Foco Espacial &amp; Linha Média</label>
+        <select id="selectFocus" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <option value="bilateral">Bilateral Livre (Alcance Global)</option>
+          <option value="midline">Cruzamento de Linha Média (Contralateral)</option>
+          <option value="right">Foco Hemicorpo Direito</option>
+          <option value="left">Foco Hemicorpo Esquerdo</option>
+          <option value="upper">Zonas Superiores (Elevação MMSS)</option>
+        </select>
+      </div>
+
+      <!-- Tamanho do Alvo e Opções Rápidas -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Tamanho do Alvo</label>
+          <select id="selectTargetSize" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
+            <option value="62">Grande (Fácil)</option>
+            <option value="46" selected>Médio (Padrão)</option>
+            <option value="34">Pequeno (Precisão)</option>
+          </select>
+        </div>
+        <div class="flex flex-col justify-end gap-1.5">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700">
+            <input id="chkMirror" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+            <span>Espelhar Câmera</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-700/80">
+        <span class="text-xs font-semibold text-slate-300">Feedback Sonoro (Bipes)</span>
+        <input id="chkAudio" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+      </div>
+    </div>
+
+    <!-- Botão Principal de Início -->
+    <div class="p-4 bg-slate-950/90 border-t border-slate-800 shrink-0">
+      <button id="btnStartSession" type="button"
+        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 active:scale-[0.99] text-white font-extrabold text-base tracking-wide shadow-lg shadow-emerald-950/80 flex items-center justify-center gap-2 transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+        </svg>
+        <span>INICIAR SESSÃO</span>
+      </button>
+      <p class="text-[11px] text-center text-slate-400 mt-2">
+        Processamento 100% local no tablet (LGPD) • Modo Turbo 640×480
+      </p>
+    </div>
+  </aside>
+
+  <!-- ARENA INTERATIVA (Câmera + Alvos + HUD) -->
+  <main id="arenaContainer" class="relative flex-1 h-full w-full bg-emerald-950 flex items-center justify-center overflow-hidden">
+    <canvas id="gameCanvas" class="block w-full h-full object-cover"></canvas>
+
+    <!-- Tela de Espera antes de Iniciar -->
+    <div id="idlePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none bg-gradient-to-br from-emerald-950 via-slate-900 to-green-950">
+      <div class="w-20 h-20 rounded-3xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center mb-4">
+        <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h2 class="text-xl md:text-2xl font-extrabold text-white mb-2">Pronto para a Sessão Terapêutica</h2>
+      <p class="text-sm text-emerald-200/80 max-w-md">
+        Apoie o tablet na horizontal a cerca de 1,5m a 2m do paciente, ajuste os parâmetros ao lado e toque em <strong class="text-emerald-300">INICIAR SESSÃO</strong>.
+      </p>
+    </div>
+
+    <!-- HUD Superior Durante a Sessão -->
+    <div id="sessionHud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="btnStopSession" type="button" class="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-500 text-white font-bold text-xs shadow-lg backdrop-blur-sm border border-red-400/40">
+          Encerrar
+        </button>
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 border border-emerald-500/40 backdrop-blur-sm flex items-center gap-2">
+          <span class="text-[11px] uppercase font-bold text-emerald-400">Tempo</span>
+          <span id="hudTimer" class="text-xl font-black tabular-nums text-white">01:00</span>
+        </div>
+      </div>
+
+      <!-- Indicador Central de Comando / Alvo -->
+      <div id="hudPrompt" class="hidden sm:flex px-4 py-1.5 rounded-full bg-emerald-900/85 border border-emerald-400/40 text-emerald-100 text-xs font-bold backdrop-blur-sm shadow">
+        Toque nos alvos verdes!
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-900/85 border border-emerald-500/40 backdrop-blur-sm flex items-center gap-2">
+          <span class="text-[11px] uppercase font-bold text-emerald-400">Acertos</span>
+          <span id="hudScore" class="text-xl font-black tabular-nums text-emerald-300">0</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-[11px] font-mono text-slate-300 backdrop-blur-sm">
+          <span id="hudFps">--</span> FPS
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAY DE CARREGAMENTO E DIAGNÓSTICO DE INICIALIZAÇÃO -->
+    <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-14 h-14 border-4 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-4"></div>
+      <h3 id="loadingTitle" class="text-lg font-extrabold text-white mb-1">Preparando Sensor e IA...</h3>
+      <p id="loadingStepText" class="text-sm text-emerald-300 max-w-md mb-4">Passo 1/3: Solicitando acesso à câmera...</p>
+      <div class="w-64 h-2 bg-slate-800 rounded-full overflow-hidden mb-5">
+        <div id="loadingProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 25%"></div>
+      </div>
+      <button id="btnCancelLoading" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700">
+        Cancelar
+      </button>
+    </div>
+  </main>
+
+  <!-- MODAL DE RELATÓRIO CLÍNICO PÓS-SESSÃO -->
+  <div id="reportModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-emerald-600/50 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 bg-gradient-to-r from-emerald-800 to-green-700 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Relatório Biomecânico da Sessão</h2>
+          <p id="reportSubtitle" class="text-xs text-emerald-100">Resumo pronto para prontuário eletrônico</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-300 text-xs font-bold">Salvo Offline</span>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4">
+        <!-- Cards de Métricas Principais -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Acertos Totais</div>
+            <div id="statHits" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Reação Média</div>
+            <div id="statAvgReaction" class="text-2xl font-black text-white mt-0.5">-- ms</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Simetria Bilateral</div>
+            <div id="statSymmetry" class="text-2xl font-black text-sky-400 mt-0.5">--%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700">
+            <div class="text-[11px] text-slate-400 font-bold uppercase">Cruz. Linha Média</div>
+            <div id="statMidline" class="text-2xl font-black text-amber-400 mt-0.5">0</div>
+          </div>
         </div>
 
-        <div class="flex items-center space-x-2">
-            <button id="btnHistory" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center space-x-1.5 transition-colors">
-                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <span>Histórico Clínico</span>
+        <!-- Texto Clínico Formatado -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-emerald-400">Evolução Clínica (Copiar e Colar)</label>
+            <button id="btnCopyReport" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              Copiar Texto
             </button>
-            <button id="btnFullscreen" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
-                <svg id="iconFsOn" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-                </svg>
-            </button>
+          </div>
+          <textarea id="reportTextArea" rows="9" readonly
+            class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 font-mono leading-relaxed focus:outline-none"></textarea>
         </div>
-    </header>
+      </div>
 
-    <!-- ==============================================
-         CONTAINER PRINCIPAL (LAYOUT FLEX)
-         ============================================== -->
-    <main class="flex-1 flex overflow-hidden">
+      <div class="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap gap-2 justify-end">
+        <button id="btnBackToMenu" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+          Ajustar Parâmetros
+        </button>
+        <button id="btnRestartSame" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+          Nova Sessão (Mesmos Ajustes)
+        </button>
+      </div>
+    </div>
+  </div>
 
-        <!-- LADO ESQUERDO: PAINEL DO TERAPEUTA (35% na horizontal) -->
-        <section id="panelTherapist" class="w-[360px] shrink-0 bg-white border-r border-slate-200 p-5 flex flex-col justify-between overflow-y-auto z-10 shadow-sm">
-            
-            <div class="space-y-5">
-                <!-- Título do Painel -->
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <h2 class="font-heading font-bold text-slate-900 text-base flex items-center space-x-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
-                        <span>Painel do Terapeuta</span>
-                    </h2>
-                    <span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2.0.0.9 rounded">Configuração</span>
-                </div>
+  <!-- MODAL DE HISTÓRICO OFFLINE (LOCALSTORAGE) -->
+  <div id="historyModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Histórico Local de Sessões</h3>
+        <button id="btnCloseHistory" type="button" class="px-3 py-1 rounded-lg bg-slate-700 text-xs font-bold text-slate-200">Fechar</button>
+      </div>
+      <div id="historyList" class="p-4 overflow-y-auto space-y-2.5 flex-1 text-xs"></div>
+      <div class="p-3 bg-slate-950 border-t border-slate-800 flex justify-between items-center">
+        <button id="btnClearHistory" type="button" class="text-xs text-red-400 hover:underline font-semibold">Limpar Histórico</button>
+        <span class="text-[11px] text-slate-400">Armazenado apenas neste dispositivo</span>
+      </div>
+    </div>
+  </div>
 
-                <!-- 1. Identificação da Sessão -->
-                <div class="space-y-3">
-                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">1. Identificação do Paciente</label>
-                    <div class="space-y-2">
-                        <input id="inputPatient" type="text" placeholder="Nome ou Iniciais..." class="w-full px-3.5 py-2.5 text-sm border-2 border-slate-200 rounded-xl focus:border-primary focus:outline-none transition-colors">
-                        <select id="selectUnit" class="w-full px-3.5 py-2.5 text-sm border-2 border-slate-200 rounded-xl focus:border-primary focus:outline-none bg-white font-medium text-slate-700 transition-colors">
-                            <option value="Clínica Neves">Clinica Neves</option>
-                            <option value="EMEAP">EMEAP</option>
-                            <option value="Particular">Particular</option>
-                        </select>
-                    </div>
-                </div>
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL E CONFIGURAÇÕES DO THERAPLAY v1.3
+    // =========================================================================
+    const state = {
+      durationSec: 60,
+      segmentMode: 'hands', // 'hands' | 'feet' | 'both'
+      focusMode: 'bilateral', // 'bilateral' | 'midline' | 'right' | 'left' | 'upper'
+      targetRadius: 46,
+      mirror: true,
+      audioEnabled: true,
+      patientName: '',
 
-                <!-- 2. Parâmetros da Sessão -->
-                <div class="space-y-3">
-                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">2. Parâmetros da Sessão</label>
-                    
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
-                            <span>Duração</span>
-                            <span id="txtDuration" class="text-primary font-bold">1 Minuto</span>
-                        </div>
-                        <input id="rangeDuration" type="range" min="1" max="3" step="1" value="1" class="w-full accent-primary">
-                    </div>
+      isRunning: false,
+      isProcessingFrame: false,
+      cancelRequested: false,
+      remainingSec: 60,
+      timerInterval: null,
+      animFrameId: null,
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] text-slate-500 font-medium mb-1">Região Motora</label>
-                            <select id="selectRegion" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
-                                <option value="all">Corpo Todo</option>
-                                <option value="upper">Membros Superiores</option>
-                                <option value="lower">Membros Inferiores</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-slate-500 font-medium mb-1">Dificuldade</label>
-                            <select id="selectDifficulty" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
-                                <option value="easy">Lento (Iniciante)</option>
-                                <option value="normal" selected>Normal</option>
-                                <option value="hard">Rápido (Avançado)</option>
-                            </select>
-                        </div>
-                    </div>
+      poseInstance: null,
+      poseInitialized: false,
+      mediaStream: null,
+      audioCtx: null,
 
-                    <!-- Foco Lateralidade -->
-                    <div class="pt-1">
-                        <label class="block text-[11px] text-slate-500 font-medium mb-1.5">Foco de Lateralidade</label>
-                        <select id="selectFocus" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
-                            <option value="balanced" selected>Simétrico (Ambos Lados)</option>
-                            <option value="right">Estímulo Lado Direito</option>
-                            <option value="left">Estímulo Lado Esquerdo</option>
-                            <option value="crossing">Cruzamento de Linha Média</option>
-                        </select>
-                    </div>
-                </div>
+      // Métricas em tempo real
+      score: 0,
+      target: null,
+      targetSpawnTime: 0,
+      particles: [],
+      floatingTexts: [],
+      lastLandmarks: null,
+      personDetected: false,
 
-                <!-- 3. Visualização do Esqueleto (Debug/Terapeutico) -->
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                    <label class="flex items-center justify-between cursor-pointer">
-                        <span class="text-xs font-semibold text-slate-700">Visualizar Esqueleto</span>
-                        <input id="toggleSkeleton" type="checkbox" checked class="w-4 h-4 text-primary rounded focus:ring-primary">
-                    </label>
-                </div>
-            </div>
+      // Contadores biomecânicos
+      metrics: {
+        reactionTimesAll: [],
+        reactionTimesRight: [],
+        reactionTimesLeft: [],
+        hitsRight: 0,
+        hitsLeft: 0,
+        midlineCrossings: 0,
+        zones: { supEsq: 0, supDir: 0, infEsq: 0, infDir: 0 }
+      },
 
-            <!-- Botão Iniciar -->
-            <div class="pt-4 mt-4 border-t border-slate-200">
-                <button id="btnStart" class="w-full py-4 bg-primary hover:bg-primaryDark active:scale-[0.99] text-white font-heading font-bold text-base rounded-2xl shadow-lg shadow-primary/20 transition-all flex items-center justify-center space-x-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>INICIAR SESSÃO</span>
-                </button>
-            </div>
-        </section>
+      // FPS
+      frameCount: 0,
+      lastFpsUpdate: performance.now(),
+      currentFps: 0
+    };
 
-        <!-- LADO DIREITO: PALCO DO JOGO (65% na horizontal) -->
-        <section class="flex-1 relative bg-slate-900 flex items-center justify-center overflow-hidden">
-            
-            <!-- Video & Canvas Wrapper -->
-            <div id="gameContainer" class="relative w-full h-full flex items-center justify-center bg-black">
-                <video id="webcam" class="hidden" playsinline></video>
-                <canvas id="gameCanvas" class="w-full h-full object-cover"></canvas>
-            </div>
+    // Referências DOM
+    const videoEl = document.getElementById('cameraVideo');
+    const canvasEl = document.getElementById('gameCanvas');
+    const ctx = canvasEl.getContext('2d');
+    const controlSidebar = document.getElementById('controlSidebar');
+    const idlePlaceholder = document.getElementById('idlePlaceholder');
+    const sessionHud = document.getElementById('sessionHud');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingTitle = document.getElementById('loadingTitle');
+    const loadingStepText = document.getElementById('loadingStepText');
+    const loadingProgressBar = document.getElementById('loadingProgressBar');
 
-            <!-- HUD Flutuante DURANTE o Jogo -->
-            <div id="hudActive" class="absolute top-4 left-4 right-4 hidden items-center justify-between pointer-events-none">
-                <!-- Placar e Tempo -->
-                <div class="bg-black/60 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/10 flex items-center space-x-6 text-white shadow-xl">
-                    <div>
-                        <span class="text-[10px] uppercase font-semibold tracking-wider text-slate-300 block">Pontuação</span>
-                        <span id="score" class="font-heading font-bold text-2xl">000</span>
-                    </div>
-                    <div class="h-8 w-px bg-white/20"></div>
-                    <div>
-                        <span class="text-[10px] uppercase font-semibold tracking-wider text-slate-300 block">Tempo</span>
-                        <span id="time" class="font-heading font-bold text-2xl text-amber-400">01:00</span>
-                    </div>
-                </div>
+    // =========================================================================
+    // CONTROLES DA INTERFACE DE CONFIGURAÇÃO
+    // =========================================================================
+    document.querySelectorAll('.dur-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.dur-btn').forEach(b => {
+          b.className = 'dur-btn py-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300';
+        });
+        btn.className = 'dur-btn py-2 rounded-lg text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow';
+        state.durationSec = parseInt(btn.dataset.sec, 10);
+      });
+    });
 
-                <!-- Indicador FPS em Tempo Real -->
-                <div id="fpsBox" class="bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 flex items-center space-x-2 text-white">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span class="text-xs font-semibold font-mono"><span id="fpsValue">30</span> FPS</span>
-                </div>
-            </div>
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => {
+          b.className = 'seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 text-center';
+        });
+        btn.className = 'seg-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-emerald-600 border border-emerald-400 text-white shadow text-center';
+        state.segmentMode = btn.dataset.seg;
+      });
+    });
 
-            <!-- Efeito Feedback Visual Instantâneo -->
-            <div id="feedbackPulse" class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-0 transition-opacity duration-150">
-                <div class="w-32 h-32 rounded-full border-4 border-emerald-400 animate-ping"></div>
-            </div>
+    document.getElementById('btnStartSession').addEventListener('click', startSessionFlow);
+    document.getElementById('btnRestartSame').addEventListener('click', () => {
+      document.getElementById('reportModal').classList.add('hidden');
+      startSessionFlow();
+    });
+    document.getElementById('btnBackToMenu').addEventListener('click', () => {
+      document.getElementById('reportModal').classList.add('hidden');
+      controlSidebar.classList.remove('hidden');
+      idlePlaceholder.classList.remove('hidden');
+    });
+    document.getElementById('btnStopSession').addEventListener('click', () => finishSession(true));
+    document.getElementById('btnCancelLoading').addEventListener('click', () => {
+      state.cancelRequested = true;
+      stopCameraStream();
+      loadingOverlay.classList.add('hidden');
+    });
 
-            <!-- Tela de Calibração / Aguardando -->
-            <div id="screenIdle" class="absolute inset-0 bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
-                <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl">
-                    <div class="w-16 h-16 bg-primary/20 text-primary rounded-2xl flex items-center justify-center mx-auto">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                        </svg>
-                    </div>
-                    <h2 class="font-heading font-bold text-2xl text-white">Pronto para iniciar?</h2>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Ajuste o paciente dentro do enquadramento, configure a sessão no painel ao lado e toque em <strong>INICIAR SESSÃO</strong> para começar a capturar os movimentos.
-                    </p>
-                </div>
-            </div>
+    // =========================================================================
+    // SINTETIZADOR DE ÁUDIO OFFLINE (SEM DEPENDÊNCIA DE ARQUIVOS EXTERNOS)
+    // =========================================================================
+    function initAudio() {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) state.audioCtx = new AudioContext();
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
 
-            <!-- Tela de Relatório Final -->
-            <div id="screenReport" class="absolute inset-0 bg-slate-900/95 backdrop-blur-lg hidden items-center justify-center p-6 z-30 overflow-y-auto">
-                <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl border border-slate-100 space-y-6 max-h-[90vh] overflow-y-auto">
-                    
-                    <!-- Header do Relatório -->
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                        <div>
-                            <span class="text-xs font-bold text-primary uppercase tracking-wider">Avaliação Concluída</span>
-                            <h2 class="font-heading font-bold text-2xl text-slate-900">Relatório Biomecânico</h2>
-                        </div>
-                        <span id="reportDate" class="text-xs font-semibold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-lg"></span>
-                    </div>
+    function playHitSound() {
+      if (!state.audioEnabled || !state.audioCtx) return;
+      try {
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now); // Ré5
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12); // Lá5
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } catch (e) {}
+    }
 
-                    <!-- Identificação -->
-                    <div class="bg-slate-50 p-4 rounded-xl flex items-center justify-between text-sm">
-                        <div>
-                            <span class="text-slate-500 block text-xs">Paciente</span>
-                            <strong id="reportPatientName" class="font-bold text-slate-900"></strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block text-xs">Unidade</span>
-                            <strong id="reportUnit" class="font-bold text-slate-900"></strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block text-xs">Duração</span>
-                            <strong id="reportDuration" class="font-bold text-slate-900"></strong>
-                        </div>
-                    </div>
+    function playFinishSound() {
+      if (!state.audioEnabled || !state.audioCtx) return;
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = state.audioCtx.currentTime + idx * 0.1;
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        });
+      } catch (e) {}
+    }
 
-                    <!-- Métricas Principais (Cards) -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-                            <span class="text-[11px] text-slate-500 font-semibold block">Aproveitamento</span>
-                            <span id="repAccuracy" class="font-heading font-bold text-xl text-primary block">0%</span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Geral)</span>
-                            <span id="repReactionAll" class="font-heading font-bold text-xl text-slate-900 block">0 ms</span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Dir)</span>
-                            <span id="repReactionRight" class="font-heading font-bold text-xl text-amber-500 block">0 ms</span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-                            <span class="text-[11px] text-slate-500 font-semibold block">Tempo Reação (Esq)</span>
-                            <span id="repReactionLeft" class="font-heading font-bold text-xl text-blue-500 block">0 ms</span>
-                        </div>
-                    </div>
+    // =========================================================================
+    // FLUXO BLINDADO DE INICIALIZAÇÃO (CORREÇÃO PRINCIPAL DA v1.3)
+    // =========================================================================
+    function updateLoadingUi(title, stepText, percent) {
+      loadingTitle.textContent = title;
+      loadingStepText.textContent = stepText;
+      loadingProgressBar.style.width = percent + '%';
+    }
 
-                    <!-- Métricas Secundárias -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Simetria e Lateralidade</h4>
-                            <div class="space-y-1.5 text-xs">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Alvos Tocados Lado Direito:</span>
-                                    <strong id="repHitsRight">0%</strong>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Alvos Tocados Lado Esquerdo:</span>
-                                    <strong id="repHitsLeft">0%</strong>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Cruzamentos de Linha Média:</span>
-                                    <strong id="repCrossing" class="text-primary font-bold">0</strong>
-                                </div>
-                            </div>
-                        </div>
+    function stopCameraStream() {
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(t => t.stop());
+        state.mediaStream = null;
+      }
+      videoEl.srcObject = null;
+    }
 
-                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Distribuição Espacial</h4>
-                            <div class="space-y-1.5 text-xs">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Zona Alta (Alcance):</span>
-                                    <strong id="repZoneHigh">0%</strong>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Zona Média (Tronco):</span>
-                                    <strong id="repZoneMid">0%</strong>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-600">Zona Baixa (Agachamento):</span>
-                                    <strong id="repZoneLow">0%</strong>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    async function waitForValidVideoFrame(video, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        const start = performance.now();
+        function check() {
+          if (state.cancelRequested) return reject(new Error('Cancelado pelo usuário.'));
+          if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+            return resolve();
+          }
+          if (performance.now() - start > timeoutMs) {
+            return reject(new Error('Tempo esgotado aguardando imagem da câmera.'));
+          }
+          setTimeout(check, 80);
+        }
+        check();
+      });
+    }
 
-                    <!-- Texto para Prontuário -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Parágrafo para Prontuário Clínico</label>
-                        <textarea id="repMedicalText" readonly rows="4" class="w-full text-xs font-mono bg-slate-900 text-slate-200 p-4 rounded-xl border border-slate-800 resize-none select-all focus:outline-none"></textarea>
-                    </div>
+    async function ensureMediaPipeReady() {
+      if (typeof Pose === 'undefined') {
+        throw new Error('Biblioteca MediaPipe não carregou. Verifique a conexão Wi-Fi e recarregue a página.');
+      }
+      if (!state.poseInstance) {
+        state.poseInstance = new Pose({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`
+        });
+        state.poseInstance.setOptions({
+          modelComplexity: 0, // Modo Turbo (Lite) ideal para tablets Android
+          smoothLandmarks: true,
+          enableSegmentation: false,
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+        state.poseInstance.onResults(onPoseResults);
+      }
+      if (!state.poseInitialized) {
+        if (typeof state.poseInstance.initialize === 'function') {
+          await state.poseInstance.initialize();
+        }
+        state.poseInitialized = true;
+      }
+      // Pré-aquecimento com o primeiro quadro válido para evitar congelamento ao iniciar o cronômetro
+      await state.poseInstance.send({ image: videoEl });
+    }
 
-                    <!-- Botões de Ação -->
-                    <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-200">
-                        <button id="btnCloseReport" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors">
-                            Fechar
-                        </button>
-                        <button id="btnCopyReport" class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primaryDark text-white font-heading font-bold text-sm shadow-md shadow-primary/20 transition-all flex items-center space-x-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
-                            </svg>
-                            <span>Copiar Prontuário</span>
-                        </button>
-                    </div>
+    async function startSessionFlow() {
+      // Captura parâmetros atuais
+      state.patientName = document.getElementById('inputPatient').value.trim() || 'Paciente';
+      state.focusMode = document.getElementById('selectFocus').value;
+      state.targetRadius = parseInt(document.getElementById('selectTargetSize').value, 10);
+      state.mirror = document.getElementById('chkMirror').checked;
+      state.audioEnabled = document.getElementById('chkAudio').checked;
+      state.cancelRequested = false;
 
-                </div>
-            </div>
+      initAudio();
+      loadingOverlay.classList.remove('hidden');
+      updateLoadingUi('Iniciando TheraPlay...', 'Passo 1/3: Solicitando permissão da câmera frontal...', 25);
 
-            <!-- Modal de Histórico Local -->
-            <div id="modalHistory" class="absolute inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center p-6 z-40">
-                <div class="bg-white rounded-3xl max-w-3xl w-full p-8 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh]">
-                    
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-200 shrink-0">
-                        <h3 class="font-heading font-bold text-xl text-slate-900">Histórico de Sessões</h3>
-                        <button id="btnCloseHistory" class="text-slate-400 hover:text-slate-600 p-1">
-                            <svg class="w-6 h-6" fill="fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div id="historyList" class="flex-1 overflow-y-auto py-4 space-y-3 pr-2">
-                        <!-- Itens adicionados dinamicamente -->
-                    </div>
-
-                    <div class="pt-4 border-t border-slate-200 shrink-0 flex justify-between">
-                        <button id="btnClearHistory" class="px-4 py-2 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors">
-                            Limpar Histórico
-                        </button>
-                        <button id="btnCloseHistoryBottom" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs transition-colors">
-                            Fechar
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-        </section>
-
-    </main>
-
-    <!-- ==============================================
-         LÓGICA JAVASCRIPT
-         ============================================== -->
-    <script>
-        /*******************************************************
-         * 1. VARIÁVEIS GLOBAIS E ESTADO DO JOGO (MODO TURBO)
-         *******************************************************/
-        const videoElement = document.getElementById('webcam');
-        const canvasElement = document.getElementById('gameCanvas');
-        const canvasCtx = canvasElement.getContext('2d');
-        
-        let poseInstance = null;
-        let isRunning = false;
-        let wakeLock = null;
-
-        // Configurações da Sessão
-        let sessionConfig = {
-            patientName: '',
-            unit: 'Clínica Neves',
-            durationMs: 60000, // Padrão 1 Min
-            region: 'all',
-            difficulty: 'normal',
-            focus: 'balanced',
-            showSkeleton: true
-        };
-
-        // Estado do Jogo Ativo
-        let gameState = {
-            startTime: 0,
-            remainingTime: 0,
-            targetsHit: 0,
-            targetsSpawned: 0,
-            activeTargets: [],
-            fps: 30,
-            lastFrameTime: performance.now(),
-            
-            // Métricas Clínicas Acumuladas
-            reactions: [], // [{side, timeMs}]
-            sideHits: { right: 0, left: 0 },
-            crossingCount: 0,
-            zones: { high: 0, mid: 0, low: 0 }
-        };
-
-        /*******************************************************
-         * 2. INICIALIZAÇÃO E EVENTOS DA UI
-         *******************************************************/
-        window.addEventListener('DOMContentLoaded', () => {
-            initInputs();
-            setupWakeLock();
-            setupEventListeners();
+      try {
+        stopCameraStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
         });
 
-        function initInputs() {
-            // Sincronizar texto de duração
-            const rangeDuration = document.getElementById('rangeDuration');
-            const txtDuration = document.getElementById('txtDuration');
-            rangeDuration.addEventListener('input', (e) => {
-                const mins = e.target.value;
-                txtDuration.textContent = mins === '1' ? '1 Minuto' : `${mins} Minutos`;
-                sessionConfig.durationMs = mins * 60 * 1000;
-            });
-
-            // Toggle Esqueleto
-            const toggleSkeleton = document.getElementById('toggleSkeleton');
-            toggleSkeleton.addEventListener('change', (e) => {
-                sessionConfig.showSkeleton = e.target.checked;
-            });
+        if (state.cancelRequested) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
         }
 
-        async function setupWakeLock() {
-            try {
-                if ('wakeLock' in navigator) {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                    wakeLock.addEventListener('release', () => {
-                        console.log('Wake Lock liberado');
-                    });
-                }
-            } catch (err) {
-                console.error(`Falha ao ativar Wake Lock: ${err.message}`);
+        state.mediaStream = stream;
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        updateLoadingUi('Estabilizando Vídeo...', 'Passo 2/3: Aguardando resolução da câmera (640×480)...', 55);
+        await waitForValidVideoFrame(videoEl, 10000);
+
+        updateLoadingUi('Carregando IA Motora...', 'Passo 3/3: Inicializando rastreamento corporal MediaPipe...', 82);
+        await ensureMediaPipeReady();
+
+        if (state.cancelRequested) return;
+
+        updateLoadingUi('Tudo Pronto!', 'Iniciando sessão terapêutica...', 100);
+        setTimeout(() => {
+          loadingOverlay.classList.add('hidden');
+          beginActiveSession();
+        }, 200);
+
+      } catch (err) {
+        console.error('Erro na inicialização:', err);
+        stopCameraStream();
+        loadingOverlay.classList.add('hidden');
+        alert(
+          'Não foi possível iniciar a câmera ou a IA:\n\n' +
+          (err.message || err) +
+          '\n\nDica: Verifique se a permissão de Câmera está ativada no cadeado/ajustes ao lado do endereço do site.'
+        );
+      }
+    }
+
+    // =========================================================================
+    // EXECUÇÃO ATIVA DO JOGO E DETECÇÃO BIOMECÂNICA
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = document.getElementById('arenaContainer').getBoundingClientRect();
+      canvasEl.width = Math.max(320, Math.floor(rect.width));
+      canvasEl.height = Math.max(240, Math.floor(rect.height));
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function resetMetrics() {
+      state.score = 0;
+      state.particles = [];
+      state.floatingTexts = [];
+      state.metrics = {
+        reactionTimesAll: [],
+        reactionTimesRight: [],
+        reactionTimesLeft: [],
+        hitsRight: 0,
+        hitsLeft: 0,
+        midlineCrossings: 0,
+        zones: { supEsq: 0, supDir: 0, infEsq: 0, infDir: 0 }
+      };
+    }
+
+    function beginActiveSession() {
+      resetMetrics();
+      state.remainingSec = state.durationSec;
+      state.isRunning = true;
+      state.isProcessingFrame = false;
+
+      // Recolhe barra lateral e entra em tela cheia
+      controlSidebar.classList.add('hidden');
+      idlePlaceholder.classList.add('hidden');
+      sessionHud.classList.remove('hidden');
+
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      // Aguarda 1 tick para o layout expandir antes de medir o canvas
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        spawnTarget();
+        updateHud();
+
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+          if (!state.isRunning) return;
+          state.remainingSec -= 1;
+          updateHud();
+          if (state.remainingSec <= 0) {
+            finishSession(false);
+          }
+        }, 1000);
+
+        processVideoLoop();
+      });
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(Math.max(0, sec) / 60);
+      const s = Math.max(0, sec) % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateHud() {
+      document.getElementById('hudTimer').textContent = formatTime(state.remainingSec);
+      document.getElementById('hudScore').textContent = state.score;
+      document.getElementById('hudFps').textContent = state.currentFps;
+    }
+
+    async function processVideoLoop() {
+      if (!state.isRunning) return;
+
+      if (!state.isProcessingFrame && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        state.isProcessingFrame = true;
+        try {
+          await state.poseInstance.send({ image: videoEl });
+        } catch (e) {
+          // Ignora falha pontual de quadro para manter o loop contínuo no Android
+        } finally {
+          state.isProcessingFrame = false;
+        }
+      }
+
+      state.animFrameId = requestAnimationFrame(processVideoLoop);
+    }
+
+    // Converte coordenada normalizada (0..1) da câmera para pixels na tela
+    function toScreenX(normX) {
+      return (state.mirror ? (1 - normX) : normX) * canvasEl.width;
+    }
+    function toScreenY(normY) {
+      return normY * canvasEl.height;
+    }
+
+    function spawnTarget() {
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+      const marginX = Math.max(70, state.targetRadius + 24);
+      const marginTop = Math.max(85, state.targetRadius + 30);
+      const marginBottom = Math.max(60, state.targetRadius + 20);
+
+      let minX = marginX;
+      let maxX = w - marginX;
+      let minY = marginTop;
+      let maxY = h - marginBottom;
+
+      // Ajusta região conforme o foco clínico escolhido
+      if (state.focusMode === 'right') {
+        minX = w * 0.54;
+      } else if (state.focusMode === 'left') {
+        maxX = w * 0.46;
+      } else if (state.focusMode === 'upper') {
+        maxY = h * 0.52;
+      } else if (state.focusMode === 'midline') {
+        // Alterna entre lado esquerdo e direito exigindo cruzamento
+        const nextSide = (state.score % 2 === 0) ? 'left' : 'right';
+        if (nextSide === 'left') maxX = w * 0.44;
+        else minX = w * 0.56;
+      }
+
+      if (maxX <= minX) { minX = marginX; maxX = w - marginX; }
+      if (maxY <= minY) { minY = marginTop; maxY = h - marginBottom; }
+
+      let x = minX + Math.random() * (maxX - minX);
+      let y = minY + Math.random() * (maxY - minY);
+
+      // Evita nascer exatamente em cima do alvo anterior
+      if (state.target && Math.hypot(x - state.target.x, y - state.target.y) < state.targetRadius * 2.2) {
+        x = w - x;
+      }
+
+      state.target = {
+        x,
+        y,
+        r: state.targetRadius,
+        pulse: 0
+      };
+      state.targetSpawnTime = performance.now();
+    }
+
+    function getActiveEffectors(landmarks) {
+      const effectors = [];
+      const addPoint = (idx, side, type) => {
+        const lm = landmarks[idx];
+        if (lm && (lm.visibility === undefined || lm.visibility > 0.45)) {
+          effectors.push({
+            x: toScreenX(lm.x),
+            y: toScreenY(lm.y),
+            side, // 'right' ou 'left' anatômico
+            type  // 'hand' ou 'foot'
+          });
+        }
+      };
+
+      if (state.segmentMode === 'hands' || state.segmentMode === 'both') {
+        addPoint(16, 'right', 'hand'); // Punho direito anatômico
+        addPoint(20, 'right', 'hand'); // Indicador direito anatômico
+        addPoint(15, 'left', 'hand');  // Punho esquerdo anatômico
+        addPoint(19, 'left', 'hand');  // Indicador esquerdo anatômico
+      }
+      if (state.segmentMode === 'feet' || state.segmentMode === 'both') {
+        addPoint(28, 'right', 'foot'); // Tornozelo direito anatômico
+        addPoint(32, 'right', 'foot'); // Ponta do pé direito
+        addPoint(27, 'left', 'foot');  // Tornozelo esquerdo anatômico
+        addPoint(31, 'left', 'foot');  // Ponta do pé esquerdo
+      }
+      return effectors;
+    }
+
+    function getBodyMidlineX(landmarks) {
+      const lShoulder = landmarks[11];
+      const rShoulder = landmarks[12];
+      if (lShoulder && rShoulder && lShoulder.visibility > 0.4 && rShoulder.visibility > 0.4) {
+        return (toScreenX(lShoulder.x) + toScreenX(rShoulder.x)) / 2;
+      }
+      return canvasEl.width / 2;
+    }
+
+    function registerHit(effector, midlineX) {
+      const now = performance.now();
+      const reactionMs = Math.min(10000, Math.max(120, Math.round(now - state.targetSpawnTime)));
+
+      state.score += 1;
+      state.metrics.reactionTimesAll.push(reactionMs);
+
+      if (effector.side === 'right') {
+        state.metrics.hitsRight += 1;
+        state.metrics.reactionTimesRight.push(reactionMs);
+      } else {
+        state.metrics.hitsLeft += 1;
+        state.metrics.reactionTimesLeft.push(reactionMs);
+      }
+
+      // Verifica cruzamento de linha média anatômica
+      const targetOnScreenRight = state.target.x > midlineX;
+      const crossed = state.mirror
+        ? ((effector.side === 'right' && !targetOnScreenRight) || (effector.side === 'left' && targetOnScreenRight))
+        : ((effector.side === 'right' && targetOnScreenRight) || (effector.side === 'left' && !targetOnScreenRight));
+
+      if (crossed) {
+        state.metrics.midlineCrossings += 1;
+      }
+
+      // Distribuição espacial por quadrante na tela
+      const isTop = state.target.y < canvasEl.height / 2;
+      const isLeft = state.target.x < canvasEl.width / 2;
+      if (isTop && isLeft) state.metrics.zones.supEsq += 1;
+      else if (isTop && !isLeft) state.metrics.zones.supDir += 1;
+      else if (!isTop && isLeft) state.metrics.zones.infEsq += 1;
+      else state.metrics.zones.infDir += 1;
+
+      // Efeitos visuais e sonoros
+      playHitSound();
+      for (let i = 0; i < 14; i++) {
+        const angle = (Math.PI * 2 * i) / 14;
+        const speed = 2.5 + Math.random() * 4.5;
+        state.particles.push({
+          x: state.target.x,
+          y: state.target.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: crossed ? '#fbbf24' : '#4ade80'
+        });
+      }
+      state.floatingTexts.push({
+        x: state.target.x,
+        y: state.target.y - 12,
+        text: crossed ? `+1 Cruzamento (${reactionMs}ms)` : `+1 (${reactionMs}ms)`,
+        alpha: 1,
+        color: crossed ? '#fde047' : '#86efac'
+      });
+
+      updateHud();
+      spawnTarget();
+    }
+
+    function onPoseResults(results) {
+      if (!state.isRunning) return;
+
+      // Atualiza FPS
+      state.frameCount += 1;
+      const now = performance.now();
+      if (now - state.lastFpsUpdate >= 1000) {
+        state.currentFps = state.frameCount;
+        state.frameCount = 0;
+        state.lastFpsUpdate = now;
+        document.getElementById('hudFps').textContent = state.currentFps;
+      }
+
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+
+      // 1. Desenha quadro da câmera (espelhado se ativo)
+      ctx.save();
+      if (state.mirror) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(results.image, 0, 0, w, h);
+      ctx.restore();
+
+      // Leve escurecimento para destacar alvos e pontos motores
+      ctx.fillStyle = 'rgba(5, 46, 22, 0.22)';
+      ctx.fillRect(0, 0, w, h);
+
+      const landmarks = results.poseLandmarks;
+      state.personDetected = !!(landmarks && landmarks.length > 0);
+
+      // 2. Desenha esqueleto simplificado e verifica colisão
+      if (state.personDetected) {
+        const midlineX = getBodyMidlineX(landmarks);
+
+        // Linha guia discreta no modo Cruzamento de Linha Média
+        if (state.focusMode === 'midline') {
+          ctx.save();
+          ctx.setLineDash([8, 8]);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(midlineX, 60);
+          ctx.lineTo(midlineX, h - 20);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Conexões principais do tronco e membros
+        const connections = [
+          [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+          [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
+        ];
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.55)';
+        ctx.lineWidth = 3;
+        connections.forEach(([a, b]) => {
+          const lmA = landmarks[a];
+          const lmB = landmarks[b];
+          if (lmA && lmB && lmA.visibility > 0.45 && lmB.visibility > 0.45) {
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(lmA.x), toScreenY(lmA.y));
+            ctx.lineTo(toScreenX(lmB.x), toScreenY(lmB.y));
+            ctx.stroke();
+          }
+        });
+
+        // Efetores ativos (Mãos / Pés) e detecção de toque no alvo
+        const effectors = getActiveEffectors(landmarks);
+        let hitTriggered = false;
+
+        effectors.forEach(eff => {
+          // Desenha marcador luminoso no ponto ativo
+          ctx.beginPath();
+          ctx.arc(eff.x, eff.y, 14, 0, Math.PI * 2);
+          ctx.fillStyle = eff.side === 'right' ? 'rgba(56, 189, 248, 0.85)' : 'rgba(251, 191, 36, 0.85)';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          if (!hitTriggered && state.target) {
+            const dist = Math.hypot(eff.x - state.target.x, eff.y - state.target.y);
+            if (dist <= state.target.r + 18) {
+              hitTriggered = true;
+              registerHit(eff, midlineX);
             }
-        }
-
-        function setupEventListeners() {
-            // Botão Iniciar
-            document.getElementById('btnStart').addEventListener('click', startSession);
-
-            // Menu Superior
-            document.getElementById('btnHistory').addEventListener('click', showHistoryModal);
-            document.getElementById('btnCloseHistory').addEventListener('click', hideHistoryModal);
-            document.getElementById('btnCloseHistoryBottom').addEventListener('click', hideHistoryModal);
-            document.getElementById('btnClearHistory').addEventListener('click', clearHistory);
-            
-            document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
-
-            // Relatório
-            document.getElementById('btnCloseReport').addEventListener('click', hideReport);
-            document.getElementById('btnCopyReport').addEventListener('click', copyReport);
-
-            // Ajuste automático do canvas ao redimensionar
-            window.addEventListener('resize', resizeCanvas);
-            resizeCanvas();
-        }
-
-        function resizeCanvas() {
-            const container = document.getElementById('gameContainer');
-            canvasElement.width = container.clientWidth;
-            canvasElement.height = container.clientHeight;
-        }
-
-        function toggleFullscreen() {
-            const iconFsOn = document.getElementById('iconFsOn');
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(e => console.error(e));
-            } else {
-                document.exitFullscreen().catch(e => console.error(e));
-            }
-        }
-
-        /*******************************************************
-         * 3. CONFIGURAÇÃO DO MEDIAPIPE (MODO TURBO: 640x480 + LITE)
-         *******************************************************/
-        function setupMediaPipe() {
-            if (poseInstance) return;
-
-            poseInstance = new Pose({
-                locateFile: (file) => {
-                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
-                }
-            });
-
-            poseInstance.setOptions({
-                modelComplexity: 0, // 0 = Lite (Máxima performance/FPS no Tablet)
-                smoothLandings: true,
-                enableSegmentation: false,
-                smoothSegmentation: false,
-                refineLandings: false,
-                minDetectionConfidence: 0.5,
-                minTrackingConfidence: 0.35 // Baixo para não perder em movimentos rápidos
-            });
-
-            poseInstance.onResults(onPoseResults);
-        }
-
-        async function startSession() {
-            setupMediaPipe();
-
-            // Puxar dados da tela
-            sessionConfig.patientName = document.getElementById('inputPatient').value.trim() || 'Paciente Anônimo';
-            sessionConfig.unit = document.getElementById('selectUnit').value;
-            sessionConfig.region = document.getElementById('selectRegion').value;
-            sessionConfig.difficulty = document.getElementById('selectDifficulty').value;
-            sessionConfig.focus = document.getElementById('selectFocus').value;
-
-            // Resetar Estado
-            gameState.targetsHit = 0;
-            gameState.targetsSpawned = 0;
-            gameState.activeTargets = [];
-            gameState.reactions = [];
-            gameState.sideHits = { right: 0, left: 0 };
-            gameState.crossingCount = 0;
-            gameState.zones = { high: 0, mid: 0, low: 0 };
-            gameState.startTime = performance.now();
-            gameState.remainingTime = sessionConfig.durationMs;
-
-            // Transição UI
-            document.getElementById('screenIdle').classList.add('hidden');
-            document.getElementById('hudActive').classList.remove('hidden');
-            document.getElementById('score').textContent = '000';
-            updateTimerDisplay();
-
-            // Iniciar Câmera
-            const camera = new Camera(videoElement, {
-                onFrame: async () => {
-                    if (isRunning) {
-                        // Calcula FPS
-                        const now = performance.now();
-                        const dt = now - gameState.lastFrameTime;
-                        gameState.lastFrameTime = now;
-                        if (dt > 0) gameState.fps = Math.round(1000 / dt);
-                        document.getElementById('fpsValue').textContent = gameState.fps;
-
-                        await poseInstance.send({ image: videoElement });
-                    }
-                },
-                width: 640,  // Modo Turbo: Resolução Ideal Interna (Leve)
-                height: 480
-            });
-
-            await camera.start();
-            isRunning = true;
-
-            // Iniciar Loop do Jogo (Spawning & Game Over)
-            gameLoop();
-        }
-
-        function endSession() {
-            isRunning = false;
-            document.getElementById('hudActive').classList.add('hidden');
-            document.getElementById('screenIdle').classList.remove('hidden');
-            document.getElementById('screenIdle').innerHTML = `
-                <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl text-center">
-                    <h2 class="font-heading font-bold text-2xl text-white">Sessão Finalizada</h2>
-                    <p class="text-sm text-slate-300">Processando dados biomecânicos e gerando relatório...</p>
-                </div>
-            `;
-
-            setTimeout(() => {
-                showReport();
-                // Restaurar tela idle
-                document.getElementById('screenIdle').innerHTML = `
-                    <div class="bg-white/10 p-6 rounded-3xl border border-white/15 max-w-lg space-y-4 shadow-2xl">
-                        <div class="w-16 h-16 bg-primary/20 text-primary rounded-2xl flex items-center justify-center mx-auto">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 002 2v8a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
-                        <h2 class="font-heading font-bold text-2xl text-white">Pronto para iniciar?</h2>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Ajuste o paciente dentro do enquadramento, configure a sessão no painel ao lado e toque em <strong>INICIAR SESSÃO</strong> para começar a capturar os movimentos.
-                        </p>
-                    </div>
-                `;
-            }, 500);
-        }
-
-        /*******************************************************
-         * 4. LÓGICA DE JOGO E COLISÃO (MULTI-PONTOS)
-         *******************************************************/
-        function gameLoop() {
-            if (!isRunning) return;
-
-            // Timer
-            const elapsed = performance.now() - gameState.startTime;
-            gameState.remainingTime = Math.max(0, sessionConfig.durationMs - elapsed);
-            updateTimerDisplay();
-
-            if (gameState.remainingTime <= 0) {
-                endSession();
-                return;
-            }
-
-            // Dificuldade define spawn rate e vida do alvo
-            const spawnRate = sessionConfig.difficulty === 'hard' ? 700 : sessionConfig.difficulty === 'normal' ? 1000 : 1300;
-            const targetLife = sessionConfig.difficulty === 'hard' ? 1800 : sessionConfig.difficulty === 'normal' ? 2400 : 3200;
-
-            // Spawn de Alvos
-            if (gameState.activeTargets.length < 3 && Math.random() < 0.05) {
-                spawnTarget(targetLife);
-            }
-
-            // Remover alvos expirados
-            const now = performance.now();
-            gameState.activeTargets = gameState.activeTargets.filter(t => {
-                if (now - t.createdAt > t.lifeTime) {
-                    return false;
-                }
-                return true;
-            });
-
-            // Desenhar cena
-            drawGameScene();
-
-            requestAnimationFrame(gameLoop);
-        }
-
-        function updateTimerDisplay() {
-            const totalSec = Math.floor(gameState.remainingTime / 1000);
-            const mins = Math.floor(totalSec / 60);
-            const secs = totalSec % 60;
-            document.getElementById('time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        }
-
-        function spawnTarget(lifeTime) {
-            // Calcular bounds com base no foco de lateralidade
-            let minX = 0.15;
-            let maxX = 0.85;
-
-            if (sessionConfig.focus === 'right') maxX = 0.5;
-            if (sessionConfig.focus === 'left') minX = 0.5;
-
-            // Calcular Y baseado na região motora
-            let minY = 0.2;
-            let maxY = 0.8;
-            if (sessionConfig.region === 'upper') maxY = 0.5;
-            if (sessionConfig.region === 'lower') minY = 0.4;
-
-            const target = {
-                id: Math.random().toString(36).substr(2, 9),
-                x: minX + Math.random() * (maxX - minX),
-                y: minY + Math.random() * (maxY - minY),
-                radius: sessionConfig.difficulty === 'hard' ? 45 : sessionConfig.difficulty === 'normal' ? 55 : 65,
-                createdAt: performance.now(),
-                lifeTime: lifeTime,
-                hit: false
-            };
-
-            gameState.activeTargets.push(target);
-            gameState.targetsSpawned++;
-        }
-
-        function onPoseResults(results) {
-            clearCanvas();
-
-            // 1. Desenhar vídeo espelhado (Canvas é flipped no desenho)
-            saveContextState();
-            flipCanvasHorizontal();
-            drawImageOnCanvas();
-            restoreContextState();
-
-            // 2. Processar Landmarks (Esqueleto e Colisão)
-            if (results.poseLandmarks) {
-                const landmarks = results.poseLandmarks;
-
-                // Desenhar Esqueleto (se ativo)
-                if (sessionConfig.showSkeleton) {
-                    drawSkeleton(landmarks);
-                }
-
-                // Checar Colisão com Alvos Ativos
-                checkTargetCollisions(landmarks);
-            }
-
-            // 3. Desenhar Alvos Virtuais (Espelhados para alinhar visualmente na tela do terapeuta)
-            drawTargets();
-        }
-
-        function clearCanvas() {
-            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-        }
-
-        function saveContextState() {
-            canvasCtx.save();
-        }
-
-        function restoreContextState() {
-            canvasCtx.restore();
-        }
-
-        function flipCanvasHorizontal() {
-            canvasCtx.translate(canvasElement.width, 0);
-            canvasCtx.scale(-1, 1);
-        }
-
-        function drawImageOnCanvas() {
-            canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
-        }
-
-        /*******************************************************
-         * 5. DESENHO BIOMECÂNICO E COLISÃO MULTI-PONTOS
-         *******************************************************/
-        function checkTargetCollisions(landmarks) {
-            // Mapeamento Multi-Pontos (Mãos e Pés Ampliados)
-            // 15,17,19,21 = Mão Dir | 16,18,20,22 = Mão Esq
-            // 27,29,31 = Pé Dir | 28,30,32 = Pé Esq
-            const handRightPoints = [15, 17, 19, 21];
-            const handLeftPoints = [16, 18, 20, 22];
-            const footRightPoints = [27, 29, 31];
-            const footLeftPoints = [28, 30, 32];
-
-            gameState.activeTargets.forEach(target => {
-                if (target.hit) return;
-
-                // Converter coordenadas normalizadas (0 a 1) para pixels do canvas
-                const targetPx = {
-                    x: target.x * canvasElement.width,
-                    y: target.y * canvasElement.height
-                };
-
-                let hitDetected = false;
-                let hitSide = 'neutral';
-                let hitPointObj = null;
-
-                // Verificar Colisão Mãos (Sempre ativa)
-                if (checkMultiPointListCollision(handRightPoints, landmarks, targetPx, target.radius + 20)) {
-                    hitDetected = true;
-                    hitSide = 'right';
-                } else if (checkMultiPointListCollision(handLeftPoints, landmarks, targetPx, target.radius + 20)) {
-                    hitDetected = true;
-                    hitSide = 'left';
-                }
-                // Verificar Colisão Pés (Se região = lower ou all)
-                else if (sessionConfig.region !== 'upper') {
-                    if (checkMultiPointListCollision(footRightPoints, landmarks, targetPx, target.radius + 30)) {
-                        hitDetected = true;
-                        hitSide = 'right';
-                    } else if (checkMultiPointListCollision(footLeftPoints, landmarks, targetPx, target.radius + 30)) {
-                        hitDetected = true;
-                        hitSide = 'left';
-                    }
-                }
-
-                if (hitDetected) {
-                    processHit(target, hitSide);
-                }
-            });
-        }
-
-        function checkMultiPointListCollision(pointIndices, landmarks, targetPx, hitRadius) {
-            for (let idx of pointIndices) {
-                const lm = landmarks[idx];
-                if (lm && lm.visibility > 0.3) {
-                    // Converter landmark espelhado (1 - x)
-                    const lmPx = {
-                        x: (1 - lm.x) * canvasElement.width,
-                        y: lm.y * canvasElement.height
-                    };
-                    const dist = Math.hypot(lmPx.x - targetPx.x, lmPx.y - targetPx.y);
-                    if (dist < hitRadius) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        function processHit(target, side) {
-            target.hit = true;
-            gameState.targetsHit++;
-            
-            // Atualizar UI Placar
-            document.getElementById('score').textContent = String(gameState.targetsHit).padStart(3, '0');
-
-            // Feedback Visual
-            triggerFeedbackPulse();
-
-            // Calcular Tempo de Reação (Agora - Criado)
-            const reactionTime = Math.round(performance.now() - target.createdAt);
-            gameState.reactions.push({ side: side, timeMs: reactionTime });
-
-            // Registrar lado do impacto
-            if (side === 'right') gameState.sideHits.right++;
-            if (side === 'left') gameState.sideHits.left++;
-
-            // Detectar Cruzamento de Linha Média
-            // Se alvo está na esquerda (x < 0.45) e foi tocado pela direita, OU vice-versa
-            if ((target.x < 0.45 && side === 'right') || (target.x > 0.55 && side === 'left')) {
-                gameState.crossingCount++;
-            }
-
-            // Registrar Zona Espacial
-            if (target.y < 0.35) {
-                gameState.zones.high++;
-            } else if (target.y > 0.65) {
-                gameState.zones.low++;
-            } else {
-                gameState.zones.mid++;
-            }
-        }
-
-        function triggerFeedbackPulse() {
-            const fb = document.getElementById('feedbackPulse');
-            fb.classList.remove('opacity-0');
-            fb.classList.add('opacity-100');
-            setTimeout(() => {
-                fb.classList.remove('opacity-100');
-                fb.classList.add('opacity-0');
-            }, 100);
-        }
-
-        function drawTargets() {
-            gameState.activeTargets.forEach(target => {
-                saveContextState();
-
-                const px = target.x * canvasElement.width;
-                const py = target.y * canvasElement.height;
-
-                // Outer Glow / Ring
-                const gradient = canvasCtx.createRadialGradient(px, py, target.radius * 0.2, px, py, target.radius);
-                gradient.addColorStop(0, 'rgba(22, 163, 74, 1)');
-                gradient.addColorStop(1, 'rgba(22, 163, 74, 0)');
-
-                canvasCtx.beginPath();
-                canvasCtx.arc(px, py, target.radius, 0, Math.PI * 2);
-                canvasCtx.fillStyle = gradient;
-                canvasCtx.fill();
-
-                // Inner Core
-                canvasCtx.beginPath();
-                canvasCtx.arc(px, py, target.radius * 0.4, 0, Math.PI * 2);
-                canvasCtx.fillStyle = '#FFFFFF';
-                canvasCtx.fill();
-
-                restoreContextState();
-            });
-        }
-
-        function drawSkeleton(landmarks) {
-            saveContextState();
-
-            // Desenhar Conexões (Bones)
-            const connections = [
-                [11, 12], // Ombros
-                [11, 13], [13, 15], // Braço Dir
-                [12, 14], [14, 16], // Braço Esq
-                [11, 23], [12, 24], // Tronco
-                [23, 24], // Quadril
-                [23, 25], [25, 27], // Perna Dir
-                [24, 26], [26, 28]  // Perna Esq
-            ];
-
-            canvasCtx.strokeStyle = 'rgba(74, 222, 128, 0.6)';
-            canvasCtx.lineWidth = 4;
-
-            connections.forEach(conn => {
-                const lm1 = landmarks[conn[0]];
-                const lm2 = landmarks[conn[1]];
-                if (lm1 && lm2 && lm1.visibility > 0.3 && lm2.visibility > 0.3) {
-                    canvasCtx.beginPath();
-                    canvasCtx.moveTo((1 - lm1.x) * canvasElement.width, lm1.y * canvasElement.height);
-                    canvasCtx.lineTo((1 - lm2.x) * canvasElement.width, lm2.y * canvasElement.height);
-                    canvasCtx.stroke();
-                }
-            });
-
-            // Desenhar Pontos (Landmarks)
-            landmarks.forEach((lm) => {
-                if (lm.visibility > 0.3) {
-                    canvasCtx.beginPath();
-                    canvasCtx.arc((1 - lm.x) * canvasElement.width, lm.y * canvasElement.height, 6, 0, Math.PI * 2);
-                    canvasCtx.fillStyle = '#FFFFFF';
-                    canvasCtx.fill();
-                    canvasCtx.strokeStyle = '#15803D';
-                    canvasCtx.lineWidth = 2;
-                    canvasCtx.stroke();
-                }
-            });
-
-            restoreContextState();
-        }
-
-        /*******************************************************
-         * 6. RELATÓRIO CLÍNICO E PRONTUÁRIO
-         *******************************************************/
-        function showReport() {
-            const totalTargetCount = gameState.targetsSpawned || 1;
-            const accuracy = Math.round((gameState.targetsHit / totalTargetCount) * 100);
-
-            // Calcular tempos médios
-            const avgReactionAll = calculateAverage(gameState.reactions.map(r => r.timeMs));
-            
-            const rightReactions = gameState.reactions.filter(r => r.side === 'right').map(r => r.timeMs);
-            const leftReactions = gameState.reactions.filter(r => r.side === 'left').map(r => r.timeMs);
-            
-            const avgReactionRight = calculateAverage(rightReactions);
-            const avgReactionLeft = calculateAverage(leftReactions);
-
-            // Simetria
-            const totalHits = (gameState.sideHits.right + gameState.sideHits.left) || 1;
-            const hitsRightPct = Math.round((gameState.sideHits.right / totalHits) * 100);
-            const hitsLeftPct = Math.round((gameState.sideHits.left / totalHits) * 100);
-
-            // Zonas
-            const totalZones = (gameState.zones.high + gameState.zones.mid + gameState.zones.low) || 1;
-            const zoneHighPct = Math.round((gameState.zones.high / totalZones) * 100);
-            const zoneMidPct = Math.round((gameState.zones.mid / totalZones) * 100);
-            const zoneLowPct = Math.round((gameState.zones.low / totalZones) * 100);
-
-            // Preencher UI
-            const now = new Date();
-            document.getElementById('reportDate').textContent = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()} às ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-            
-            document.getElementById('reportPatientName').textContent = sessionConfig.patientName;
-            document.getElementById('reportUnit').textContent = sessionConfig.unit;
-            document.getElementById('reportDuration').textContent = `${Math.round(sessionConfig.durationMs / 60000)} min`;
-
-            document.getElementById('repAccuracy').textContent = `${accuracy}%`;
-            document.getElementById('repReactionAll').textContent = `${avgReactionAll} ms`;
-            document.getElementById('repReactionRight').textContent = `${avgReactionRight} ms`;
-            document.getElementById('repReactionLeft').textContent = `${avgReactionLeft} ms`;
-
-            document.getElementById('repHitsRight').textContent = `${hitsRightPct}%`;
-            document.getElementById('repHitsLeft').textContent = `${hitsLeftPct}%`;
-            document.getElementById('repCrossing').textContent = gameState.crossingCount;
-
-            document.getElementById('repZoneHigh').textContent = `${zoneHighPct}%`;
-            document.getElementById('repZoneMid').textContent = `${zoneMidPct}%`;
-            document.getElementById('repZoneLow').textContent = `${zoneLowPct}%`;
-
-            // Gerar Texto de Prontuário Clínico
-            const reportData = {
-                date: now.toLocaleDateString(),
-                patient: sessionConfig.patientName,
-                unit: sessionConfig.unit,
-                accuracy,
-                avgReactionAll,
-                avgReactionRight,
-                avgReactionLeft,
-                hitsRightPct,
-                hitsLeftPct,
-                crossingCount: gameState.crossingCount,
-                zoneHighPct,
-                zoneMidPct,
-                zoneLowPct
-            };
-
-            const medicalText = generateMedicalText(reportData);
-            document.getElementById('repMedicalText').value = medicalText;
-
-            // Salvar no Histórico Offline LocalStorage
-            saveSessionToHistory(reportData);
-
-            // Mostrar Tela de Relatório
-            document.getElementById('screenReport').classList.remove('hidden');
-        }
-
-        function calculateAverage(arr) {
-            if (!arr || arr.length === 0) return 0;
-            const sum = arr.reduce((a, b) => a + b, 0);
-            return Math.round(sum / arr.length);
-        }
-
-        function generateMedicalText(data) {
-            return `[RELATÓRIO CLÍNICO - TheraPlay]
-Data: ${data.date} | Paciente: ${data.patient} | Unidade: ${data.unit}
-Atividade: Treino de Coordenação Visomotora e Reação Interativa.
-
-Resultados Biomecânicos:
-- Aproveitamento Visomotor: ${data.accuracy}%
-- Tempo Médio de Reação Geral: ${data.avgReactionAll} ms (M. Superior Direito: ${data.avgReactionRight} ms / M. Superior Esquerdo: ${data.avgReactionLeft} ms)
-- Simetria Bilateral: ${data.hitsRightPct}% Hemicorpo Direito vs. ${data.hitsLeftPct}% Hemicorpo Esquerdo
-- Cruzamentos de Linha Média Realizados: ${data.crossingCount} repetições
-- Distribuição Espacial de Alcance: ${data.zoneHighPct}% Zona Alta (Elevação), ${data.zoneMidPct}% Zona Média, ${data.zoneLowPct}% Zona Baixa (Agachamento/Flexão)
-
-Observações Clínicas: O paciente demonstrou engajamento com interface interativa, respondendo prontamente aos estímulos visuais periféricos e exigência de controle postural.`;
-        }
-
-        function hideReport() {
-            document.getElementById('screenReport').classList.add('hidden');
-        }
-
-        function copyReport() {
-            const textarea = document.getElementById('repMedicalText');
-            textarea.select();
-            document.execCommand('copy');
-
-            // Feedback visual no botão
-            const btn = document.getElementById('btnCopyReport');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span>Copiado!</span>
-            `;
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-            }, 2000);
-        }
-
-        /*******************************************************
-         * 7. HISTÓRICO OFFLINE (LOCAL STORAGE)
-         *******************************************************/
-        function saveSessionToHistory(sessionData) {
-            try {
-                let history = JSON.parse(localStorage.getItem('theraplay_history') || '[]');
-                history.unshift(sessionData); // Adicionar no topo
-                // Limitar a 50 sessões
-                if (history.length > 50) history.pop();
-                localStorage.setItem('theraplay_history', JSON.stringify(history));
-            } catch (err) {
-                console.error('Falha ao salvar no localStorage:', err);
-            }
-        }
-
-        function showHistoryModal() {
-            renderHistoryList();
-            document.getElementById('modalHistory').classList.remove('hidden');
-        }
-
-        function hideHistoryModal() {
-            document.getElementById('modalHistory').classList.add('hidden');
-        }
-
-        function clearHistory() {
-            if (confirm('Tem certeza que deseja limpar todo o histórico local?')) {
-                localStorage.removeItem('theraplay_history');
-                renderHistoryList();
-            }
-        }
-
-        function renderHistoryList() {
-            const listContainer = document.getElementById('historyList');
-            const history = JSON.parse(localStorage.getItem('theraplay_history') || '[]');
-
-            if (history.length === 0) {
-                listContainer.innerHTML = `
-                    <div class="text-center py-12 text-slate-400">
-                        <svg class="w-12 h-12 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                        <p class="text-sm font-semibold">Nenhuma sessão salva ainda.</p>
-                        <p class="text-xs">As avaliações concluídas aparecerão aqui.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            listContainer.innerHTML = '';
-            history.forEach((session, index) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between text-xs">
-                        <div>
-                            <strong class="font-bold text-slate-900 text-sm">${session.patient}</strong>
-                            <span class="text-slate-500 ml-2">${session.unit}</span>
-                        </div>
-                        <span class="text-slate-400 font-medium">${session.date}</span>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-white p-2.5 rounded-xl border border-slate-100">
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">Aproveitamento</span>
-                            <strong class="text-primary font-bold">${session.accuracy}%</strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">Reação Média</span>
-                            <strong class="text-slate-900 font-bold">${session.avgReactionAll} ms</strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">Simetria (D/E)</span>
-                            <strong class="text-slate-900 font-semibold">${session.hitsRightPct}% / ${session.hitsLeftPct}%</strong>
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">Cruz. Linha Média</span>
-                            <strong class="text-amber-600 font-bold">${session.crossingCount} rep</strong>
-                        </div>
-                    </div>
-                `;
-                listContainer.appendChild(card);
-            });
-        }
-    </script>
+          }
+        });
+      } else {
+        // Aviso amigável caso o paciente saia do enquadramento
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.roundRect(w / 2 - 190, h - 75, 380, 44, 12);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Posicione o paciente visível na câmera', w / 2, h - 48);
+      }
+
+      // 3. Desenha Alvo Terapêutico Pulsante
+      if (state.target) {
+        state.target.pulse = (state.target.pulse + 0.08) % (Math.PI * 2);
+        const outerR = state.target.r + Math.sin(state.target.pulse) * 6;
+
+        // Halo externo
+        ctx.beginPath();
+        ctx.arc(state.target.x, state.target.y, outerR + 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+        ctx.fill();
+
+        // Círculo principal verde-folha
+        ctx.beginPath();
+        ctx.arc(state.target.x, state.target.y, state.target.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#16a34a';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#dcfce7';
+        ctx.stroke();
+
+        // Centro de foco visual
+        ctx.beginPath();
+        ctx.arc(state.target.x, state.target.y, state.target.r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+
+      // 4. Atualiza Partículas e Textos Flutuantes
+      state.particles = state.particles.filter(p => p.alpha > 0.05);
+      state.particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha *= 0.9;
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      state.floatingTexts = state.floatingTexts.filter(ft => ft.alpha > 0.05);
+      state.floatingTexts.forEach(ft => {
+        ft.y -= 1.2;
+        ft.alpha *= 0.95;
+        ctx.globalAlpha = ft.alpha;
+        ctx.font = 'bold 16px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // =========================================================================
+    // ENCERRAMENTO, CÁLCULO BIOMECÂNICO E RELATÓRIO CLÍNICO
+    // =========================================================================
+    function avg(arr) {
+      if (!arr || arr.length === 0) return 0;
+      return Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+    }
+
+    function finishSession(stoppedEarly) {
+      state.isRunning = false;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+      stopCameraStream();
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      sessionHud.classList.add('hidden');
+      if (!stoppedEarly) playFinishSound();
+
+      const elapsedSec = Math.max(1, state.durationSec - state.remainingSec);
+      const avgAll = avg(state.metrics.reactionTimesAll);
+      const avgRight = avg(state.metrics.reactionTimesRight);
+      const avgLeft = avg(state.metrics.reactionTimesLeft);
+
+      const totalSideHits = state.metrics.hitsRight + state.metrics.hitsLeft;
+      let symmetryPct = 100;
+      if (totalSideHits > 0) {
+        const minSide = Math.min(state.metrics.hitsRight, state.metrics.hitsLeft);
+        const maxSide = Math.max(state.metrics.hitsRight, state.metrics.hitsLeft);
+        symmetryPct = Math.round((minSide / maxSide) * 100);
+      }
+
+      const segLabel = {
+        hands: 'Membros Superiores (Mãos)',
+        feet: 'Membros Inferiores (Pés)',
+        both: 'Coordenação Global (Mãos e Pés)'
+      }[state.segmentMode];
+
+      const focusLabel = {
+        bilateral: 'Alcance Bilateral Livre',
+        midline: 'Cruzamento de Linha Média',
+        right: 'Foco Hemicorpo Direito',
+        left: 'Foco Hemicorpo Esquerdo',
+        upper: 'Zonas Superiores'
+      }[state.focusMode];
+
+      const z = state.metrics.zones;
+      const dateStr = new Date().toLocaleString('pt-BR');
+
+      const reportText =
+`RELATÓRIO DE INTERVENÇÃO FISIOTERAPÊUTICA INTERATIVA (THERAPLAY)
+Data/Hora: ${dateStr}
+Paciente: ${state.patientName}
+Tempo Efetivo de Atividade: ${elapsedSec}s (Configurado: ${state.durationSec}s)
+Segmentos Estimulados: ${segLabel}
+Foco Terapêutico: ${focusLabel}
+
+INDICADORES BIOMECÂNICOS E VISOMOTORES:
+- Alcances/Acertos Totais: ${state.score} alvos (${(state.score / (elapsedSec / 60)).toFixed(1)} alcances/min)
+- Tempo Médio de Reação Global: ${avgAll ? avgAll + ' ms' : 'N/A'}
+- Desempenho Lado Direito: ${state.metrics.hitsRight} acertos (Reação média: ${avgRight ? avgRight + ' ms' : 'N/A'})
+- Desempenho Lado Esquerdo: ${state.metrics.hitsLeft} acertos (Reação média: ${avgLeft ? avgLeft + ' ms' : 'N/A'})
+- Índice de Simetria Bilateral: ${totalSideHits ? symmetryPct + '%' : 'N/A'}
+- Cruzamentos de Linha Média Executados: ${state.metrics.midlineCrossings}
+- Distribuição Espacial: Sup. Esq (${z.supEsq}) | Sup. Dir (${z.supDir}) | Inf. Esq (${z.infEsq}) | Inf. Dir (${z.infDir})`;
+
+      // Preenche cards do modal
+      document.getElementById('statHits').textContent = state.score;
+      document.getElementById('statAvgReaction').textContent = avgAll ? `${avgAll} ms` : '--';
+      document.getElementById('statSymmetry').textContent = totalSideHits ? `${symmetryPct}%` : '--';
+      document.getElementById('statMidline').textContent = state.metrics.midlineCrossings;
+      document.getElementById('reportTextArea').value = reportText;
+
+      // Salva no histórico local (localStorage)
+      saveSessionHistory({
+        date: dateStr,
+        patient: state.patientName,
+        score: state.score,
+        avgMs: avgAll,
+        symmetry: symmetryPct,
+        crossings: state.metrics.midlineCrossings,
+        report: reportText
+      });
+
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnCopyReport').addEventListener('click', () => {
+      const ta = document.getElementById('reportTextArea');
+      ta.select();
+      navigator.clipboard.writeText(ta.value).then(() => {
+        const btn = document.getElementById('btnCopyReport');
+        btn.textContent = 'Copiado!';
+        setTimeout(() => { btn.textContent = 'Copiar Texto'; }, 2000);
+      });
+    });
+
+    // =========================================================================
+    // GERENCIAMENTO DO HISTÓRICO OFFLINE
+    // =========================================================================
+    const STORAGE_KEY = 'theraplay_sessions_v1';
+
+    function saveSessionHistory(entry) {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        list.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+      } catch (e) {}
+    }
+
+    document.getElementById('btnOpenHistory').addEventListener('click', () => {
+      const container = document.getElementById('historyList');
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-slate-400 text-center py-8">Nenhuma sessão registrada neste tablet ainda.</p>';
+      } else {
+        container.innerHTML = list.map((item, idx) => `
+          <div class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">${item.patient} <span class="text-slate-400 font-normal">• ${item.date}</span></div>
+              <div class="text-emerald-400 mt-0.5">Acertos: ${item.score} • Reação: ${item.avgMs || '--'}ms • Simetria: ${item.symmetry}% • Cruz.: ${item.crossings}</div>
+            </div>
+            <button type="button" data-idx="${idx}" class="copy-hist-btn px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold shrink-0">
+              Copiar
+            </button>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.copy-hist-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = list[parseInt(btn.dataset.idx, 10)];
+            navigator.clipboard.writeText(item.report);
+            btn.textContent = 'Copiado!';
+            setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+          });
+        });
+      }
+      document.getElementById('historyModal').classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseHistory').addEventListener('click', () => {
+      document.getElementById('historyModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('historyList').innerHTML = '<p class="text-slate-400 text-center py-8">Histórico limpo.</p>';
+    });
+  </script>
 </body>
 </html>
